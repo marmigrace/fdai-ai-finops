@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-  <img src="assets/readme/hero-light.svg" width="100%" alt="AI FinOps, part of the Forward-Deployed AI Lab: auditable AI usage, cost allocation, reconciliation and outcome analytics. Usage events and cost exports are priced with dated price cards, allocated and reconciled, and reported as measured versus assumed.">
+  <img src="assets/readme/hero-light.svg" width="100%" alt="AI FinOps, part of the Forward-Deployed AI Lab, applies the FinOps Framework to AI: understand cost and usage (tokens, GPU hours, allocation, anomalies), optimise it (model choice, rates, caching), and quantify business value with unit economics such as cost per inference, cost per outcome and total cost of AI.">
 </picture>
 
 <h1 align="center">AI FinOps</h1>
@@ -21,9 +21,9 @@
   <a href="#part-of-the-forward-deployed-ai-lab">The lab</a>
 </p>
 
-**Know what AI really costs, who used it, and what it delivered. No made-up prices.**
+**AI FinOps the FinOps Foundation way: understand AI cost and usage, optimise it, and quantify the business value it returns.**
 
-*Where it's heading:* a FinOps layer that turns AI spend into allocated, reconciled cost tied to measured business outcomes.
+*Where it's heading:* AI unit economics (cost per inference, cost per outcome, total cost of AI) tied to the value each AI product actually delivers.
 
 > **Status:** architecture and contract proposal; nothing is implemented yet. Target organisation `forward-deployed-ai-lab`; current owner `marmigrace`. Everything below is the plan, not a result.
 
