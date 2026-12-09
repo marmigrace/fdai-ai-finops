@@ -63,6 +63,22 @@ Python 3.12 · FastAPI · PostgreSQL · dbt Core · Next.js/TypeScript · option
 
 Review the architecture, ADRs, contracts, threat model and milestones before implementing.
 
+## Under the hood
+
+Five design decisions are already written down as proposed ADRs:
+
+| Decision | What was chosen |
+|---|---|
+| [Language and framework](docs/adr/0001-language-framework.md) | Python 3.12/FastAPI for ingestion and calculation |
+| [Persistence](docs/adr/0002-persistence.md) | PostgreSQL stores immutable source usage/cost records, effective-dated prices, allocations and reconciliation runs |
+| [Deployment](docs/adr/0003-deployment.md) | Docker Compose for local PostgreSQL/services |
+| [Observability](docs/adr/0004-observability.md) | OpenTelemetry captures trace/request IDs, ingestion status, counts, latency and calculation version |
+| [Data contracts and financial semantics](docs/adr/0005-contracts.md) | JSON Schema for usage and cost records, OpenAPI 3.1 for API |
+
+**Quality gates already in `.github/workflows/`:** CI, CodeQL code scanning, container image scanning and a release workflow; most jobs only do real work once code exists. A dev container, Docker Compose file and `.env.example` are ready for local development.
+
+**Engineering on show:** FinOps for AI, effective-dated pricing, Decimal-safe reconciliation, dbt modelling, separating facts from assumptions.
+
 ## Roadmap
 
 | | Milestone |
