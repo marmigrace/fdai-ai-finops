@@ -1,0 +1,22 @@
+name: FinOps slice
+description: Propose one auditable cost or value increment
+title: "[FinOps]: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: outcome
+    attributes: {label: Outcome and acceptance criteria}
+    validations: {required: true}
+  - type: textarea
+    id: source
+    attributes: {label: Source, lineage, price provenance and effective dates}
+  - type: textarea
+    id: calculation
+    attributes: {label: Currency, rounding, tolerance and deterministic tests}
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope checks
+      options:
+        - {label: Decimal arithmetic and preserved source records, required: true}
+        - {label: No invented prices or forced reconciliation, required: true}
