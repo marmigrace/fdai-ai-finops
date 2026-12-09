@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-  <img src="assets/readme/hero-light.svg" width="100%" alt="AI FinOps, part of the Forward-Deployed AI Lab: auditable AI usage, cost allocation, reconciliation and outcome analytics. Proposal, no code yet. Usage events and cost exports are priced with dated price cards, allocated and reconciled, and reported as measured versus assumed.">
+  <img src="assets/readme/hero-light.svg" width="100%" alt="AI FinOps, part of the Forward-Deployed AI Lab: auditable AI usage, cost allocation, reconciliation and outcome analytics. Usage events and cost exports are priced with dated price cards, allocated and reconciled, and reported as measured versus assumed.">
 </picture>
 
 <h1 align="center">AI FinOps</h1>
@@ -21,7 +21,9 @@
   <a href="#part-of-the-forward-deployed-ai-lab">The lab</a>
 </p>
 
-**Auditable AI usage, cost allocation, reconciliation and business-outcome analytics, with no made-up prices.**
+**Know what AI really costs, who used it, and what it delivered. No made-up prices.**
+
+*Where it's heading:* a FinOps layer that turns AI spend into allocated, reconciled cost tied to measured business outcomes.
 
 > **Status:** architecture and contract proposal; nothing is implemented yet. Target organisation `forward-deployed-ai-lab`; current owner `marmigrace`. Everything below is the plan, not a result.
 
@@ -120,4 +122,4 @@ Nine small, honest projects that show how AI gets deployed inside an enterprise:
 
 ---
 
-<p align="center"><sub>Built by <a href="https://github.com/marmigrace">Marmi</a>: AI does the heavy lifting, plain code says pass or fail, and a person signs off.</sub></p>
+<p align="center"><a href="https://github.com/marmigrace"><img src="assets/readme/avatar.png" width="64" height="64" alt="Marmi's avatar"></a><br><sub>Built by <a href="https://github.com/marmigrace">Marmi</a>: AI does the heavy lifting, plain code says pass or fail, and a person signs off.</sub></p>
