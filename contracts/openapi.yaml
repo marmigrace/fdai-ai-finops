@@ -1,0 +1,9 @@
+openapi: 3.1.0
+info: {title: fdai-ai-finops API, version: 0.1.0, description: Proposed usage and reconciliation API}
+paths:
+  /v1/usage-events:
+    post: {summary: Ingest usage event, responses: {'202': {description: Accepted}}}
+  /v1/reconciliation-runs:
+    post: {summary: Reconcile usage and cost export period, responses: {'202': {description: Started}}}
+  /v1/reconciliation-runs/{run_id}:
+    get: {summary: Get reconciliation status and report, parameters: [{name: run_id, in: path, required: true, schema: {type: string}}], responses: {'200': {description: Reconciliation report}}}

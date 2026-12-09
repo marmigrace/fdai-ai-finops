@@ -1,0 +1,2 @@
+# ADR 0002: Persistence
+Status: Proposed. PostgreSQL stores immutable source usage/cost records, effective-dated prices, allocations and reconciliation runs. Preserve source payloads with access controls; never overwrite raw inputs.

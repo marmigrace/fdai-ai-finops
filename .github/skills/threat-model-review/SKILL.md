@@ -1,0 +1,2 @@
+# Threat model review
+Trace usage, cost exports, price cards, allocations, dashboard and reports. Assess credential access, tenant boundaries, sensitive identifiers, egress, retention and residual risk.

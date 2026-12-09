@@ -1,0 +1,2 @@
+# Threat model status
+Review required. Assess cost-export credentials, tenant/application isolation, personal identifiers, source integrity, unauthorized allocation changes, dashboard access, logs and retention. Use synthetic data only.

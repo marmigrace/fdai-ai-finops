@@ -1,0 +1,2 @@
+# ADR 0005: Data contracts and financial semantics
+Status: Proposed. JSON Schema for usage and cost records, OpenAPI 3.1 for API. UTC event times, explicit currency/rounding and effective periods; reconciliation tolerance documented, not manipulated.

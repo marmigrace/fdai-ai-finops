@@ -1,0 +1,2 @@
+# ADR 0003: Deployment
+Status: Proposed. Docker Compose for local PostgreSQL/services; Bicep for Azure services; static/deployed Next.js dashboard. Managed identity and Key Vault for deployed data access.
