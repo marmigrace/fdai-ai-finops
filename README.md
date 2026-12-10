@@ -44,7 +44,7 @@ This project will keep every source record and price usage with effective-dated 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/diagrams/readme-flow-dark.excalidraw.svg">
-  <img alt="How it will work: Synthetic APIM usage and cost exports. Dated, verified price cards. Decimal cost and allocation. Reconcile within stated tolerance. Measured vs assumed, side by side" src="./docs/diagrams/readme-flow-light.excalidraw.svg">
+  <img alt="Flow from left to right: synthetic API Management usage and cost exports, then dated, verified price cards, then decimal cost and allocation, then reconciliation within a stated tolerance, ending in measured and assumed figures side by side." src="./docs/diagrams/readme-flow-light.excalidraw.svg">
 </picture>
 
 The first slice will ingest synthetic usage and cost rows, apply a dated price card and calculate Decimal cost and allocation. It will then reconcile within an explicit tolerance and show measured against assumed output.
