@@ -42,19 +42,10 @@ This project will keep every source record and price usage with effective-dated 
 
 ## How it will work
 
-```mermaid
-flowchart LR
-    A["Synthetic APIM usage<br/>and cost exports"]
-    B["Dated, verified<br/>price cards"]
-    C["Decimal cost<br/>and allocation"]
-    D["Reconcile within<br/>stated tolerance"]
-    E(["Measured vs<br/>assumed, side by side"])
-    A --> B --> C --> D --> E
-    classDef step fill:#E3EEF5,stroke:#2B6A8F,color:#14202B
-    classDef ok fill:#E2F2EA,stroke:#2E7D5B,color:#14202B
-    class A,B,C,D step
-    class E ok
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/diagrams/readme-flow-dark.excalidraw.svg">
+  <img alt="How it will work: Synthetic APIM usage and cost exports; Dated, verified price cards; Decimal cost and allocation; Reconcile within stated tolerance; Measured vs assumed, side by side" src="./docs/diagrams/readme-flow-light.excalidraw.svg">
+</picture>
 
 The first slice will ingest synthetic usage and cost rows, apply a dated price card and calculate Decimal cost and allocation. It will then reconcile within an explicit tolerance and show measured against assumed output.
 
