@@ -14,7 +14,7 @@
 
 **AI FinOps the FinOps Foundation way: understand AI cost and usage, optimise it and quantify the business value it returns.**
 
-It's heading towards AI unit economics (cost per inference, cost per outcome and total cost of AI) tied to the value each AI product delivers.
+It's heading towards AI unit economics (cost per inference, cost per outcome and total cost of AI) tied to the value each AI product delivers. That way the next "why is the AI bill this big?" comes with an answer, not a shrug.
 
 **Status:** Active. The architecture and contracts are a proposal and nothing is implemented yet.
 
@@ -131,5 +131,7 @@ Nine small, honest projects that show how AI gets deployed inside an enterprise.
 |  | [FDAI Portfolio](https://github.com/marmigrace/fdai-portfolio) | The catalogue and case studies for all nine |
 
 ---
+
+<p align="center"><img src="assets/readme/obie-and-yuki.png" width="120" alt="Cartoon sticker of two long-haired dachshunds peeking over a laptop that shows a green tick: Yuki, cream with red speckles, on the left and Obie, black and tan, on the right. AI-generated with Gemini."><br><sub>Code review by Yuki (left) and Obie (right). Their approval process is mostly snacks. Illustration AI-generated with Gemini.</sub></p>
 
 <p align="center"><a href="https://github.com/marmigrace"><img src="assets/readme/avatar.png" height="120" alt="Marmi's avatar, a marker caricature"></a><br><sub>Built by <a href="https://github.com/marmigrace">Marmi</a>: AI does the heavy lifting, plain code says pass or fail, and a person signs off.</sub></p>
