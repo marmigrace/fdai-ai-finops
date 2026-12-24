@@ -13,12 +13,13 @@ from typing import Any, Literal
 from .errors import ValidationError
 from .money import parse_decimal
 
+RESERVED_MODEL_NAMES = {"TOTAL"}  # TOTAL is the summary row in reconciliation
 MAX_TEXT = 200
 MAX_TOKENS = 10**12
 OutcomeStatus = Literal["success", "failed", "unknown"]
 
 
-def _text(raw: dict[str, Any], field: str, *, required: bool = True) -> str | None:
+def optional_text(raw: dict[str, Any], field: str, *, required: bool = True) -> str | None:
     value = raw.get(field)
     if value is None or (isinstance(value, str) and not value.strip()):
         if required:
@@ -32,9 +33,16 @@ def _text(raw: dict[str, Any], field: str, *, required: bool = True) -> str | No
     return value
 
 
-def _req(raw: dict[str, Any], field: str) -> str:
-    value = _text(raw, field)
+def require_text(raw: dict[str, Any], field: str) -> str:
+    value = optional_text(raw, field)
     assert value is not None
+    return value
+
+
+def require_model(raw: dict[str, Any], field: str = "model") -> str:
+    value = require_text(raw, field)
+    if value.upper() in RESERVED_MODEL_NAMES:
+        raise ValidationError(f"{field}: name is reserved")
     return value
 
 
@@ -87,18 +95,18 @@ class UsageRecord:
 
 def parse_usage(raw: dict[str, Any]) -> UsageRecord:
     return UsageRecord(
-        event_id=_req(raw, "event_id"),
-        trace_id=_req(raw, "trace_id"),
-        application_id=_req(raw, "application_id"),
-        team_id=_text(raw, "team_id", required=False),
-        model=_req(raw, "model"),
-        deployment=_req(raw, "deployment"),
+        event_id=require_text(raw, "event_id"),
+        trace_id=require_text(raw, "trace_id"),
+        application_id=require_text(raw, "application_id"),
+        team_id=optional_text(raw, "team_id", required=False),
+        model=require_model(raw),
+        deployment=require_text(raw, "deployment"),
         input_tokens=_count(raw, "input_tokens"),
         output_tokens=_count(raw, "output_tokens"),
         cached_tokens=_count(raw, "cached_tokens", default=0),
         event_time=parse_utc(raw.get("event_time"), "event_time"),
         ingested_at=parse_utc(raw.get("ingested_at"), "ingested_at"),
-        evaluation_run_id=_text(raw, "evaluation_run_id", required=False),
+        evaluation_run_id=optional_text(raw, "evaluation_run_id", required=False),
     )
 
 
@@ -121,9 +129,9 @@ def parse_outcome(raw: dict[str, Any]) -> OutcomeRecord:
     if minutes < 0:
         raise ValidationError("human_review_minutes: must not be negative")
     return OutcomeRecord(
-        outcome_id=_req(raw, "outcome_id"),
-        trace_id=_req(raw, "trace_id"),
-        evaluation_run_id=_text(raw, "evaluation_run_id", required=False),
+        outcome_id=require_text(raw, "outcome_id"),
+        trace_id=require_text(raw, "trace_id"),
+        evaluation_run_id=optional_text(raw, "evaluation_run_id", required=False),
         status=status,
         human_review_minutes=minutes,
     )
@@ -142,9 +150,9 @@ class ExportLine:
 
 def parse_export_line(raw: dict[str, Any]) -> ExportLine:
     return ExportLine(
-        line_id=_req(raw, "line_id"),
-        period=_req(raw, "period"),
-        model=_req(raw, "model"),
+        line_id=require_text(raw, "line_id"),
+        period=require_text(raw, "period"),
+        model=require_model(raw),
         amount=parse_decimal(raw.get("amount"), "amount"),
-        currency=_req(raw, "currency").upper(),
+        currency=require_text(raw, "currency").upper(),
     )

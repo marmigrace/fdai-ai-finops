@@ -11,7 +11,7 @@ CENT = Decimal("0.01")
 MILLION = Decimal(1_000_000)
 MAX_DECIMAL = Decimal(10) ** 9  # largest accepted magnitude for any amount, rate or minutes
 # Plain decimal text only: no sign other than "-", no exponent, no underscores, bounded digits.
-_DECIMAL_TEXT = re.compile(r"-?\d{1,12}(\.\d{1,12})?")
+_DECIMAL_TEXT = re.compile(r"-?[0-9]{1,12}(\.[0-9]{1,12})?")
 
 
 def parse_decimal(value: Any, field: str) -> Decimal:

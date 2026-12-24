@@ -85,3 +85,9 @@ def test_parse_decimal_rejects_underscores_exponents_and_huge_values(bad: object
 def test_parse_decimal_boundaries() -> None:
     assert parse_decimal("1000000000", "x") == Decimal(10) ** 9
     assert parse_decimal(" -0.5 ", "x") == Decimal("-0.5")
+
+
+@pytest.mark.parametrize("bad", ["\uff15", "1\uff15", "\u0665.5", "5.\u0665"])
+def test_parse_decimal_rejects_unicode_digits(bad: str) -> None:
+    with pytest.raises(ValidationError):
+        parse_decimal(bad, "amount")

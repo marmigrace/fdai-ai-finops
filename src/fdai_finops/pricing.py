@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 from .errors import CurrencyMismatchError, PriceCardError, ValidationError
-from .models import UsageRecord, parse_date
+from .models import UsageRecord, parse_date, require_model, require_text
 from .money import MILLION, parse_decimal
 
 
@@ -28,25 +28,21 @@ class PriceEntry:
 
 
 def parse_price_entry(raw: dict[str, Any]) -> PriceEntry:
-    source = raw.get("source")
-    if not isinstance(source, str) or not source.strip():
-        raise ValidationError("price source: required (no unsourced prices)")
+    source = require_text(raw, "source")  # no unsourced prices; bounded, no control characters
     if not isinstance(raw.get("synthetic"), bool):
         raise ValidationError("price synthetic: must be true or false")
     end = raw.get("effective_to")
     entry = PriceEntry(
-        model=str(raw.get("model", "")).strip(),
+        model=require_model(raw),
         input_per_million=parse_decimal(raw.get("input_per_million"), "input_per_million"),
         output_per_million=parse_decimal(raw.get("output_per_million"), "output_per_million"),
         cached_per_million=parse_decimal(raw.get("cached_per_million"), "cached_per_million"),
         effective_from=parse_date(raw.get("effective_from"), "effective_from"),
         effective_to=None if end is None else parse_date(end, "effective_to"),
-        source=source.strip(),
+        source=source,
         source_date=parse_date(raw.get("source_date"), "source_date"),
         synthetic=raw["synthetic"],
     )
-    if not entry.model:
-        raise ValidationError("price model: required")
     rates = (entry.input_per_million, entry.output_per_million, entry.cached_per_million)
     if any(rate < 0 for rate in rates):
         raise ValidationError(f"{entry.ref}: negative rate")
@@ -72,7 +68,10 @@ class PriceCard:
             raise CurrencyMismatchError(
                 f"price card currency {currency!r} != configured {expected_currency!r}"
             )
-        return cls(currency, [parse_price_entry(e) for e in raw.get("entries", [])])
+        entries = raw.get("entries", [])
+        if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+            raise ValidationError("price card entries: expected a list of objects")
+        return cls(currency, [parse_price_entry(e) for e in entries])
 
     def lookup(self, model: str, day: date) -> PriceEntry | None:
         for e in self.entries:

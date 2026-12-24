@@ -9,6 +9,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import duckdb
+
 from .config import parse_config
 from .engine import analyse, check_unique_traces, validate_export_lines
 from .errors import FinopsError, ValidationError
@@ -117,21 +119,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         report = build_report(args.fixtures, args.db)
-    except (
-        FinopsError,
-        OSError,
-        ValueError,
-        csv.Error,
-        TypeError,
-        AttributeError,
-        KeyError,
-    ) as exc:
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / "report.json").write_text(to_json(report), encoding="utf-8")
+        (args.out / "report.md").write_text(to_markdown(report), encoding="utf-8")
+    except (FinopsError, OSError, ValueError, csv.Error, duckdb.Error) as exc:
         # Never a traceback. Messages name the file and position, not the record contents.
         print(f"FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
-    args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "report.json").write_text(to_json(report), encoding="utf-8")
-    (args.out / "report.md").write_text(to_markdown(report), encoding="utf-8")
     print(f"reconciliation: {report['status']}; wrote {args.out}/report.json and report.md")
     for reason in report["failure_reasons"]:
         print(f"  - {reason}", file=sys.stderr)

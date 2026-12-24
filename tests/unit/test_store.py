@@ -73,3 +73,58 @@ def test_db_file_is_pinned_to_one_set_of_inputs(tmp_path: Path) -> None:
     first.close()
     with pytest.raises(StaleStoreError):
         Store(path).bind_inputs("bbb")
+
+
+def test_trailing_space_ids_are_the_same_record() -> None:
+    store = Store()
+    store.ingest("usage", "event_id", [usage("u-001")], "f")
+    stats = store.ingest("usage", "event_id", [usage("u-001 ", team_id=" team-x ")], "f")
+    assert (stats.new, stats.duplicates) == (0, 1)
+    with pytest.raises(IngestConflictError):
+        store.ingest("usage", "event_id", [usage("u-001 ", input_tokens=5)], "f")
+
+
+def test_db_with_records_but_no_fingerprint_is_refused(tmp_path: Path) -> None:
+    path = str(tmp_path / "s.duckdb")
+    first = Store(path)
+    first.ingest("usage", "event_id", [usage("u1")], "f")
+    first.close()
+    with pytest.raises(StaleStoreError, match="no input fingerprint"):
+        Store(path).bind_inputs("aaa")
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["md:my_db", "MD:x", "motherduck:x", "s3://bucket/x.duckdb", "https://example.invalid/x"],
+)
+def test_hosted_db_targets_are_refused(path: str) -> None:
+    from fdai_finops.errors import ValidationError
+
+    with pytest.raises(ValidationError):
+        Store(path)
+
+
+def test_commit_persists_and_rollback_leaves_no_open_transaction(tmp_path: Path) -> None:
+    path = str(tmp_path / "s.duckdb")
+    store = Store(path)
+    with store.transaction():
+        store.ingest("usage", "event_id", [usage("u1")], "f")
+    store.close()
+    store = Store(path)
+    assert [r.source_id for r in store.records("usage")] == ["u1"]  # committed, visible on reopen
+    with pytest.raises(RuntimeError), store.transaction():
+        store.ingest("usage", "event_id", [usage("u2")], "f")
+        raise RuntimeError("boom")
+    assert [r.source_id for r in store.records("usage")] == ["u1"]
+    with store.transaction():  # a fresh BEGIN works: nothing was left open
+        store.ingest("usage", "event_id", [usage("u3")], "f")
+    store.close()
+    assert [r.source_id for r in Store(path).records("usage")] == ["u1", "u3"]
+
+
+def test_rollback_also_on_keyboard_interrupt() -> None:
+    store = Store()
+    with pytest.raises(KeyboardInterrupt), store.transaction():
+        store.ingest("usage", "event_id", [usage("u1")], "f")
+        raise KeyboardInterrupt
+    assert store.records("usage") == []

@@ -195,3 +195,73 @@ def test_stale_db_with_different_inputs_is_refused(tmp_path: Path) -> None:
         )
     assert main(["--fixtures", str(other), "--out", str(tmp_path / "b"), "--db", db]) == 2
     assert main(["--fixtures", str(FIXTURES), "--out", str(tmp_path / "c"), "--db", db]) == 0
+
+
+def test_db_that_is_a_directory_or_not_duckdb_or_has_no_parent_exits_2(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    not_db = tmp_path / "junk.duckdb"
+    not_db.write_text("this is not a duckdb file" * 50)
+    for target in (str(tmp_path), str(not_db), str(tmp_path / "missing" / "x.duckdb")):
+        assert (
+            main(["--fixtures", str(FIXTURES), "--out", str(tmp_path / "o"), "--db", target]) == 2
+        )
+        err = capsys.readouterr().err
+        assert err.startswith("FAILED:") and "Traceback" not in err
+
+
+@pytest.mark.parametrize("target", ["md:db", "MD:db", "motherduck:db", "s3://b/x.duckdb"])
+def test_hosted_db_targets_exit_2(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], target: str
+) -> None:
+    assert main(["--fixtures", str(FIXTURES), "--out", str(tmp_path / "o"), "--db", target]) == 2
+    assert "FAILED:" in capsys.readouterr().err
+
+
+def test_out_path_that_is_a_file_or_unwritable_exits_2(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    a_file = tmp_path / "file"
+    a_file.write_text("x")
+    assert main(["--fixtures", str(FIXTURES), "--out", str(a_file)]) == 2
+    assert "FAILED:" in capsys.readouterr().err
+    under_file = a_file / "sub"
+    assert main(["--fixtures", str(FIXTURES), "--out", str(under_file)]) == 2
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+    (blocked / "report.json").mkdir()  # cannot write a file where a directory exists
+    assert main(["--fixtures", str(FIXTURES), "--out", str(blocked)]) == 2
+    assert "Traceback" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        (
+            "config.json",
+            '{"period":"2026-11","currency":"USD","abs_tolerance":"0.05",'
+            '"late_cutoff":"2026-12-01T00:00:00Z",'
+            '"assumptions":{"sensitivity_multipliers":"1"}}',
+        ),
+        (
+            "config.json",
+            '{"period":"2026-11","currency":"USD","abs_tolerance":"0.05",'
+            '"late_cutoff":"2026-12-01T00:00:00Z","assumptions":[]}',
+        ),
+        ("price_card.json", '{"currency":"USD","entries":{"a":1}}'),
+        ("price_card.json", '{"currency":"USD","entries":[[]]}'),
+        ("billing_export.csv", "line_id,period,model,amount,currency\nx,2026-11,TOTAL,1,USD\n"),
+        ("billing_export.csv", "line_id,period\nx,2026-11\n"),
+        ("outcomes.jsonl", '{"outcome_id":"o","trace_id":"t","status":["success"]}\n'),
+        ("usage_events.jsonl", '{"event_id":["a"]}\n'),
+    ],
+)
+def test_structurally_wrong_input_is_a_validation_error_not_a_crash(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, content: str
+) -> None:
+    bad = _copy(tmp_path)
+    (bad / name).write_text(content)
+    assert main(["--fixtures", str(bad), "--out", str(tmp_path / "o")]) == 2
+    err = capsys.readouterr().err
+    assert "ValidationError" in err or "CurrencyMismatchError" in err or "FAILED:" in err
+    assert "Traceback" not in err

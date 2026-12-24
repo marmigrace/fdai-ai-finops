@@ -137,3 +137,44 @@ def test_config_period_is_strict(period: str) -> None:
     raw["period"] = period
     with pytest.raises(ValidationError):
         parse_config(raw)
+
+
+def test_reserved_model_name_rejected_everywhere() -> None:
+    from fdai_finops.models import parse_export_line
+
+    for name in ("TOTAL", "total", " Total "):
+        with pytest.raises(ValidationError, match="reserved"):
+            parse_usage({**usage("u"), "model": name})
+        with pytest.raises(ValidationError, match="reserved"):
+            parse_export_line(
+                {
+                    "line_id": "x",
+                    "period": "2026-11",
+                    "model": name,
+                    "amount": "1",
+                    "currency": "USD",
+                }
+            )
+        with pytest.raises(ValidationError, match="reserved"):
+            parse_price_entry(_entry(model=name))
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"model": "m" * 201},
+        {"source": "s" * 201},
+        {"model": "m\nx"},
+        {"source": "a\x00b"},
+        {"source": "a\u200bb"},
+    ],
+)
+def test_price_text_is_bounded_and_free_of_control_characters(over: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        parse_price_entry(_entry(**over))
+
+
+@pytest.mark.parametrize("entries", ["x", [1], [[]], {"a": 1}])
+def test_price_card_entries_must_be_a_list_of_objects(entries: Any) -> None:
+    with pytest.raises(ValidationError):
+        PriceCard.from_dict({"currency": "USD", "entries": entries}, "USD")

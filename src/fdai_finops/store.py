@@ -13,7 +13,7 @@ from typing import Any
 
 import duckdb
 
-from .errors import IngestConflictError, StaleStoreError
+from .errors import IngestConflictError, StaleStoreError, ValidationError
 
 KINDS = ("usage", "outcome", "export", "price")
 
@@ -39,6 +39,9 @@ class RawRecord:
 
 class Store:
     def __init__(self, path: str = ":memory:") -> None:
+        lowered = path.lower()
+        if "://" in lowered or lowered.startswith(("md:", "motherduck:")):
+            raise ValidationError("db: only a local file or :memory: is allowed")
         self._db = duckdb.connect(path)
         self._db.execute(
             "CREATE TABLE IF NOT EXISTS raw_records ("
@@ -65,6 +68,9 @@ class Store:
         """Pin this file to one set of inputs. A later run with other inputs is refused."""
         row = self._db.execute("SELECT value FROM run_meta WHERE key = 'fingerprint'").fetchone()
         if row is None:
+            stored = self._db.execute("SELECT count(*) FROM raw_records").fetchone()
+            if stored is not None and stored[0]:
+                raise StaleStoreError("this DuckDB file has records but no input fingerprint")
             self._db.execute("INSERT INTO run_meta VALUES ('fingerprint', ?)", [fingerprint])
         elif row[0] != fingerprint:
             raise StaleStoreError(
@@ -80,7 +86,9 @@ class Store:
         if kind not in KINDS:
             raise ValueError(f"unknown kind {kind!r}")
         new = duplicates = 0
-        for index, record in enumerate(records):
+        for index, raw_record in enumerate(records):
+            # Normalise before hashing so "u-001 " and "u-001" are the same record.
+            record = {k: v.strip() if isinstance(v, str) else v for k, v in raw_record.items()}
             where = f"{kind} {source_file}[{index}]"  # never print record contents
             source_id = str(record.get(id_field, "")).strip()
             if not source_id:

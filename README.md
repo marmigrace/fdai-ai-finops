@@ -79,7 +79,7 @@ Needs [uv](https://docs.astral.sh/uv/) and Python 3.12. No cloud access, no acco
 ```bash
 uv sync --all-extras                          # pinned by uv.lock
 PYTHONPATH=src uv run python -m fdai_finops   # reads fixtures/, writes examples/reports/
-uv run pytest                                 # 125 tests
+uv run pytest                                 # 162 tests
 python3 scripts/check.py                      # the full local check
 ```
 

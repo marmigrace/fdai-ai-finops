@@ -47,10 +47,10 @@ def parse_config(raw: dict[str, Any]) -> Config:
     assumptions = raw.get("assumptions", {})
     if not isinstance(assumptions, dict):
         raise ValidationError("assumptions: expected an object")
-    multipliers = tuple(
-        parse_decimal(m, "sensitivity_multipliers")
-        for m in assumptions.get("sensitivity_multipliers", ["1"])
-    )
+    raw_multipliers = assumptions.get("sensitivity_multipliers", ["1"])
+    if not isinstance(raw_multipliers, list):
+        raise ValidationError("sensitivity_multipliers: expected a list")
+    multipliers = tuple(parse_decimal(m, "sensitivity_multipliers") for m in raw_multipliers)
     if any(m < 0 for m in multipliers):
         raise ValidationError("sensitivity_multipliers: must not be negative")
     return Config(
