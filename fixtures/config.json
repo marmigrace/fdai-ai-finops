@@ -1,0 +1,12 @@
+{
+  "period": "2026-11",
+  "currency": "USD",
+  "abs_tolerance": "0.05",
+  "late_cutoff": "2026-12-01T00:00:00Z",
+  "assumptions": {
+    "label": "SYNTHETIC assumptions, not measured",
+    "human_review_rate_per_hour": "60.00",
+    "infra_cost_per_period": "5.00",
+    "sensitivity_multipliers": ["0.5", "1", "2"]
+  }
+}

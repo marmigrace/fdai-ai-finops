@@ -1,0 +1,297 @@
+{
+  "allocations": [
+    {
+      "amount": "0.50",
+      "application": "app-batch",
+      "event_ids": [
+        "u-007"
+      ],
+      "model": "model-small",
+      "team": "UNALLOCATED"
+    },
+    {
+      "amount": "2.50",
+      "application": "app-search",
+      "event_ids": [
+        "u-003"
+      ],
+      "model": "model-large",
+      "team": "team-alpha"
+    },
+    {
+      "amount": "4.75",
+      "application": "app-search",
+      "event_ids": [
+        "u-001",
+        "u-002",
+        "u-010"
+      ],
+      "model": "model-small",
+      "team": "team-alpha"
+    },
+    {
+      "amount": "9.33",
+      "application": "app-support",
+      "event_ids": [
+        "u-004",
+        "u-005"
+      ],
+      "model": "model-large",
+      "team": "team-beta"
+    },
+    {
+      "amount": "3.00",
+      "application": "app-support",
+      "event_ids": [
+        "u-006"
+      ],
+      "model": "model-small",
+      "team": "team-beta"
+    }
+  ],
+  "calculation_version": "fdai05-0.1.0",
+  "cost_per_outcome": {
+    "assumptions": {
+      "human_review_cost": "40.00",
+      "human_review_minutes": "40",
+      "human_review_rate_per_hour": "60.00",
+      "infra_cost_per_period": "5.00",
+      "label": "SYNTHETIC assumptions, not measured"
+    },
+    "cost_per_successful_task": "3.35",
+    "counts": {
+      "failed": 1,
+      "success": 6,
+      "unknown": 1
+    },
+    "denominator": "successful outcomes (status == success) in the period",
+    "measured_cost": "20.08",
+    "numerator": "priced usage cost of every trace that has an outcome, incl. failed/unknown",
+    "outcomes_without_usage": 0,
+    "reason": null,
+    "scenarios": [
+      {
+        "assumption_multiplier": null,
+        "cost_per_successful_task": "3.35",
+        "name": "measured_only",
+        "total": "20.08"
+      },
+      {
+        "assumption_multiplier": "0.5",
+        "cost_per_successful_task": "7.10",
+        "name": "measured_plus_assumed",
+        "total": "42.58"
+      },
+      {
+        "assumption_multiplier": "1",
+        "cost_per_successful_task": "10.85",
+        "name": "measured_plus_assumed",
+        "total": "65.08"
+      },
+      {
+        "assumption_multiplier": "2",
+        "cost_per_successful_task": "18.35",
+        "name": "measured_plus_assumed",
+        "total": "110.08"
+      }
+    ]
+  },
+  "currency": "USD",
+  "failure_reasons": [],
+  "late_arrivals": [
+    "u-010"
+  ],
+  "out_of_period": [
+    {
+      "cost": "0.50",
+      "event_id": "u-011",
+      "event_time": "2026-10-31T23:59:00+00:00",
+      "note": "outside the period: excluded from totals, reported here"
+    }
+  ],
+  "period": "2026-11",
+  "provenance": {
+    "events": [
+      {
+        "content_hash": "02e1fb98b91d302cbd37ae16a9721ca70fba0bdc2cce88d5514e35b53782fc92",
+        "cost_unrounded": "1.75",
+        "evaluation_run_id": "run-001",
+        "event_id": "u-001",
+        "late": false,
+        "price_ref": "model-small@2026-01-01",
+        "source_file": "usage_events.jsonl",
+        "trace_id": "t-001"
+      },
+      {
+        "content_hash": "a60f296e3bdcab001130e27f60564baa068c04e49176f5ca674ca131ad43af61",
+        "cost_unrounded": "1.00",
+        "evaluation_run_id": "run-001",
+        "event_id": "u-002",
+        "late": false,
+        "price_ref": "model-small@2026-01-01",
+        "source_file": "usage_events.jsonl",
+        "trace_id": "t-002"
+      },
+      {
+        "content_hash": "f6801edefa39bf4b18c80f09f70220decc8ee2f805844b16be9e880af94f8dc7",
+        "cost_unrounded": "2.50",
+        "evaluation_run_id": "run-001",
+        "event_id": "u-003",
+        "late": false,
+        "price_ref": "model-large@2026-01-01",
+        "source_file": "usage_events.jsonl",
+        "trace_id": "t-003"
+      },
+      {
+        "content_hash": "76dbe1ab2bc94a484629af97e5dd1d0e70fdaec8f4c6771c298de434ee1754ed",
+        "cost_unrounded": "4.00",
+        "evaluation_run_id": "run-002",
+        "event_id": "u-004",
+        "late": false,
+        "price_ref": "model-large@2026-11-16",
+        "source_file": "usage_events.jsonl",
+        "trace_id": "t-004"
+      },
+      {
+        "content_hash": "8ef400807fa0252e728459c4c7ea7545a41e5226bd47e72601332b70b74a92d8",
+        "cost_unrounded": "5.333328",
+        "evaluation_run_id": "run-002",
+        "event_id": "u-005",
+        "late": false,
+        "price_ref": "model-large@2026-11-16",
+        "source_file": "usage_events.jsonl",
+        "trace_id": "t-005"
+      },
+      {
+        "content_hash": "5357cc6f292c49a13d43897f4a4b7035fc72319f41b364bdb79b6d26ce3eb989",
+        "cost_unrounded": "3.00",
+        "evaluation_run_id": "run-002",
+        "event_id": "u-006",
+        "late": false,
+        "price_ref": "model-small@2026-01-01",
+        "source_file": "usage_events.jsonl",
+        "trace_id": "t-006"
+      },
+      {
+        "content_hash": "2a5679f127b8582f9bfb3b939b0d748cfcd0f70db54af04d9cbc19954438df1e",
+        "cost_unrounded": "0.50",
+        "evaluation_run_id": null,
+        "event_id": "u-007",
+        "late": false,
+        "price_ref": "model-small@2026-01-01",
+        "source_file": "usage_events.jsonl",
+        "trace_id": "t-007"
+      },
+      {
+        "content_hash": "f5918a1ddb13d545bd0b4f0c08a9addf535a1f4c508a6d012942b21b4e1839e0",
+        "cost_unrounded": "2.00",
+        "evaluation_run_id": "run-002",
+        "event_id": "u-010",
+        "late": true,
+        "price_ref": "model-small@2026-01-01",
+        "source_file": "usage_events.jsonl",
+        "trace_id": "t-010"
+      }
+    ],
+    "inputs": [
+      {
+        "duplicates_ignored": 1,
+        "file": "usage_events.jsonl",
+        "kind": "usage",
+        "new": 9,
+        "sha256": "0b3f6854a2628888a9b2d0bc57234d81a18d25127891c84fd9adfc537d7d468b"
+      },
+      {
+        "duplicates_ignored": 0,
+        "file": "outcomes.jsonl",
+        "kind": "outcome",
+        "new": 8,
+        "sha256": "b26e4feddbadedc52ebec0150bb84c99a5beb1fcefa43622146194d48ed37e69"
+      },
+      {
+        "duplicates_ignored": 1,
+        "file": "billing_export.csv",
+        "kind": "export",
+        "new": 2,
+        "sha256": "37fc963cfc290a2f4394652577912f889f33d8a31a25f738386ab9b055c76e2f"
+      }
+    ],
+    "late_cutoff": "2026-12-01T00:00:00+00:00",
+    "price_card_sha256": "0ca0a6919344f996505769df7b418e3b1fe6d92f1241283f731f14c54e2c19ac",
+    "prices_used": [
+      {
+        "cached_per_million": "1.00",
+        "effective_from": "2026-01-01",
+        "effective_to": "2026-11-16",
+        "input_per_million": "10.00",
+        "model": "model-large",
+        "output_per_million": "30.00",
+        "ref": "model-large@2026-01-01",
+        "source": "synthetic: invented for fdai-ai-finops tests",
+        "source_date": "2026-12-25",
+        "synthetic": true
+      },
+      {
+        "cached_per_million": "0.80",
+        "effective_from": "2026-11-16",
+        "effective_to": null,
+        "input_per_million": "8.00",
+        "model": "model-large",
+        "output_per_million": "24.00",
+        "ref": "model-large@2026-11-16",
+        "source": "synthetic: invented for fdai-ai-finops tests (price cut on 16 Nov)",
+        "source_date": "2026-12-25",
+        "synthetic": true
+      },
+      {
+        "cached_per_million": "0.05",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "input_per_million": "0.50",
+        "model": "model-small",
+        "output_per_million": "1.50",
+        "ref": "model-small@2026-01-01",
+        "source": "synthetic: invented for fdai-ai-finops tests",
+        "source_date": "2026-12-25",
+        "synthetic": true
+      }
+    ]
+  },
+  "reconciliation": {
+    "currency": "USD",
+    "lines": [
+      {
+        "difference": "0.01",
+        "estimate": "11.83",
+        "export": "11.84",
+        "name": "model-large",
+        "within_tolerance": true
+      },
+      {
+        "difference": "0.00",
+        "estimate": "8.25",
+        "export": "8.25",
+        "name": "model-small",
+        "within_tolerance": true
+      },
+      {
+        "difference": "0.01",
+        "estimate": "20.08",
+        "export": "20.09",
+        "name": "TOTAL",
+        "within_tolerance": true
+      }
+    ],
+    "tolerance": "0.05"
+  },
+  "rounding": "2 decimal places, round half to even, applied once at reporting; allocation lines use largest-remainder so they sum to the rounded total",
+  "status": "pass",
+  "synthetic": true,
+  "totals": {
+    "allocated_sum": "20.08",
+    "estimated_cost": "20.08",
+    "unallocated": "0.50",
+    "unpriced_events": 0
+  },
+  "unpriced": []
+}

@@ -1,0 +1,8 @@
+{"outcome_id":"o-001","trace_id":"t-001","evaluation_run_id":"run-001","status":"success","human_review_minutes":"0"}
+{"outcome_id":"o-002","trace_id":"t-002","evaluation_run_id":"run-001","status":"success","human_review_minutes":"0"}
+{"outcome_id":"o-003","trace_id":"t-003","evaluation_run_id":"run-001","status":"success","human_review_minutes":"10"}
+{"outcome_id":"o-004","trace_id":"t-004","evaluation_run_id":"run-002","status":"failed","human_review_minutes":"0"}
+{"outcome_id":"o-005","trace_id":"t-005","evaluation_run_id":"run-002","status":"success","human_review_minutes":"30"}
+{"outcome_id":"o-006","trace_id":"t-006","evaluation_run_id":"run-002","status":"success","human_review_minutes":"0"}
+{"outcome_id":"o-007","trace_id":"t-007","evaluation_run_id":null,"status":"unknown","human_review_minutes":"0"}
+{"outcome_id":"o-010","trace_id":"t-010","evaluation_run_id":"run-002","status":"success","human_review_minutes":"0"}

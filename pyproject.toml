@@ -1,0 +1,31 @@
+[project]
+name = "fdai-ai-finops"
+version = "0.1.0"
+description = "AI usage allocation, reconciliation and cost per outcome, on synthetic data."
+requires-python = ">=3.12,<3.13"
+dependencies = ["duckdb"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "mypy"]
+
+[tool.uv]
+# No build backend: the package is run from src/ (see README), so no extra dependency is needed.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+extend-exclude = ["scripts"]  # pre-existing baseline script, not linted or reformatted here
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+python_version = "3.12"

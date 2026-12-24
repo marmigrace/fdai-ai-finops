@@ -1,0 +1,111 @@
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+import pytest
+
+from conftest import usage
+from fdai_finops.errors import CurrencyMismatchError, PriceCardError, ValidationError
+from fdai_finops.models import parse_outcome, parse_usage
+from fdai_finops.pricing import PriceCard, parse_price_entry
+
+
+def _entry(**over: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "model": "m",
+        "input_per_million": "1",
+        "output_per_million": "2",
+        "cached_per_million": "0.1",
+        "effective_from": "2026-01-01",
+        "effective_to": None,
+        "source": "synthetic: test",
+        "source_date": "2026-12-25",
+        "synthetic": True,
+    }
+    base.update(over)
+    return base
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"input_tokens": -1},
+        {"input_tokens": True},
+        {"input_tokens": 1.5},
+        {"event_time": "2026-11-10T10:00:00"},
+        {"event_time": "nope"},
+        {"event_time": None},
+        {"event_id": ""},
+        {"model": None},
+    ],
+)
+def test_usage_validation_rejects_bad_records(over: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        parse_usage({**usage("u"), **over})
+
+
+def test_usage_normalises_to_utc_and_blank_team_is_none() -> None:
+    rec = parse_usage(usage("u", event_time="2026-11-10T12:00:00+02:00", team_id="  "))
+    assert rec.event_time.isoformat() == "2026-11-10T10:00:00+00:00"
+    assert rec.team_id is None
+
+
+def test_outcome_validation() -> None:
+    with pytest.raises(ValidationError):
+        parse_outcome({"outcome_id": "o", "trace_id": "t", "status": "maybe"})
+    with pytest.raises(ValidationError):
+        parse_outcome(
+            {"outcome_id": "o", "trace_id": "t", "status": "success", "human_review_minutes": "-1"}
+        )
+
+
+def test_price_boundary_uses_effective_dates(card: PriceCard) -> None:
+    old = card.lookup("model-large", date(2026, 11, 15))
+    new = card.lookup("model-large", date(2026, 11, 16))
+    assert old is not None and old.input_per_million == Decimal("10.00")
+    assert new is not None and new.input_per_million == Decimal("8.00")
+
+
+def test_unknown_model_or_date_has_no_price_not_a_guess(card: PriceCard) -> None:
+    assert card.lookup("model-unknown", date(2026, 11, 1)) is None
+    assert card.lookup("model-small", date(2025, 12, 31)) is None
+    assert card.cost(parse_usage(usage("u", model="model-unknown"))) is None
+
+
+def test_cost_formula_input_output_cached(card: PriceCard) -> None:
+    rec = parse_usage(
+        usage("u", input_tokens=1_000_000, output_tokens=200_000, cached_tokens=4_000_000)
+    )
+    result = card.cost(rec)
+    assert result is not None and result[0] == Decimal("1.00")  # 0.50 + 0.30 + 0.20
+
+
+def test_overlapping_periods_rejected() -> None:
+    entries = [
+        parse_price_entry(_entry(effective_to="2026-06-01")),
+        parse_price_entry(_entry(effective_from="2026-05-01")),
+    ]
+    with pytest.raises(PriceCardError):
+        PriceCard("USD", entries)
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"source": ""},
+        {"source": None},
+        {"synthetic": "yes"},
+        {"input_per_million": "-1"},
+        {"input_per_million": 1.5},
+        {"effective_to": "2025-01-01"},
+        {"model": ""},
+    ],
+)
+def test_unsourced_or_bad_price_rejected(over: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        parse_price_entry(_entry(**over))
+
+
+def test_price_card_currency_must_match_config() -> None:
+    with pytest.raises(CurrencyMismatchError):
+        PriceCard.from_dict({"currency": "EUR", "entries": []}, "USD")

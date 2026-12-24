@@ -1,0 +1,144 @@
+"""Local STUB contract for FDAI-01 usage metadata and FDAI-02 outcomes. See docs/architecture.
+
+This is not the published contracts/usage-event.schema.json (protected). It is the smallest
+shape this slice needs, validated here, and is replaced when FDAI-01/02 land.
+"""
+
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import Any, Literal
+
+from .errors import ValidationError
+from .money import parse_decimal
+
+OutcomeStatus = Literal["success", "failed", "unknown"]
+
+
+def _text(raw: dict[str, Any], field: str, *, required: bool = True) -> str | None:
+    value = raw.get(field)
+    if value is None or (isinstance(value, str) and not value.strip()):
+        if required:
+            raise ValidationError(f"{field}: required")
+        return None
+    if not isinstance(value, str):
+        raise ValidationError(f"{field}: expected a string, got {value!r}")
+    return value.strip()
+
+
+def _req(raw: dict[str, Any], field: str) -> str:
+    value = _text(raw, field)
+    assert value is not None
+    return value
+
+
+def _count(raw: dict[str, Any], field: str, *, default: int | None = None) -> int:
+    value = raw.get(field, default)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValidationError(f"{field}: expected a non-negative integer, got {value!r}")
+    return value
+
+
+def parse_utc(value: Any, field: str) -> datetime:
+    """Parse an ISO timestamp that carries a UTC offset (Z or +00:00). Naive times are refused."""
+    if not isinstance(value, str):
+        raise ValidationError(f"{field}: expected an ISO timestamp, got {value!r}")
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise ValidationError(f"{field}: bad timestamp {value!r}") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValidationError(f"{field}: timestamp needs a UTC offset: {value!r}")
+    return parsed.astimezone(UTC)
+
+
+def parse_date(value: Any, field: str) -> date:
+    if not isinstance(value, str):
+        raise ValidationError(f"{field}: expected YYYY-MM-DD, got {value!r}")
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValidationError(f"{field}: bad date {value!r}") from exc
+
+
+@dataclass(frozen=True)
+class UsageRecord:
+    """One gateway request's metered usage. input_tokens EXCLUDES cached_tokens."""
+
+    event_id: str
+    trace_id: str
+    application_id: str
+    team_id: str | None  # None = not attributable; reported as unallocated
+    model: str
+    deployment: str
+    input_tokens: int
+    output_tokens: int
+    cached_tokens: int
+    event_time: datetime
+    ingested_at: datetime
+    evaluation_run_id: str | None
+
+
+def parse_usage(raw: dict[str, Any]) -> UsageRecord:
+    return UsageRecord(
+        event_id=_req(raw, "event_id"),
+        trace_id=_req(raw, "trace_id"),
+        application_id=_req(raw, "application_id"),
+        team_id=_text(raw, "team_id", required=False),
+        model=_req(raw, "model"),
+        deployment=_req(raw, "deployment"),
+        input_tokens=_count(raw, "input_tokens"),
+        output_tokens=_count(raw, "output_tokens"),
+        cached_tokens=_count(raw, "cached_tokens", default=0),
+        event_time=parse_utc(raw.get("event_time"), "event_time"),
+        ingested_at=parse_utc(raw.get("ingested_at"), "ingested_at"),
+        evaluation_run_id=_text(raw, "evaluation_run_id", required=False),
+    )
+
+
+@dataclass(frozen=True)
+class OutcomeRecord:
+    """Result of one task. Joined to usage by trace_id."""
+
+    outcome_id: str
+    trace_id: str
+    evaluation_run_id: str | None
+    status: OutcomeStatus
+    human_review_minutes: Decimal  # SYNTHETIC assumption input, 0 when absent
+
+
+def parse_outcome(raw: dict[str, Any]) -> OutcomeRecord:
+    status = raw.get("status")
+    if status not in ("success", "failed", "unknown"):
+        raise ValidationError(f"status: expected success|failed|unknown, got {status!r}")
+    minutes = parse_decimal(raw.get("human_review_minutes", "0"), "human_review_minutes")
+    if minutes < 0:
+        raise ValidationError("human_review_minutes: must not be negative")
+    return OutcomeRecord(
+        outcome_id=_req(raw, "outcome_id"),
+        trace_id=_req(raw, "trace_id"),
+        evaluation_run_id=_text(raw, "evaluation_run_id", required=False),
+        status=status,
+        human_review_minutes=minutes,
+    )
+
+
+@dataclass(frozen=True)
+class ExportLine:
+    """One invoice-like line from the (mock) billing export."""
+
+    line_id: str
+    period: str  # YYYY-MM
+    model: str
+    amount: Decimal
+    currency: str
+
+
+def parse_export_line(raw: dict[str, Any]) -> ExportLine:
+    return ExportLine(
+        line_id=_req(raw, "line_id"),
+        period=_req(raw, "period"),
+        model=_req(raw, "model"),
+        amount=parse_decimal(raw.get("amount"), "amount"),
+        currency=_req(raw, "currency").upper(),
+    )
