@@ -8,6 +8,7 @@ Proposal stage: use synthetic APIM usage and cost-export fixtures only. After im
 uv sync --all-extras
 PYTHONPATH=src uv run python -m fdai_finops --fixtures fixtures --out examples/reports
 uv run pytest
+uv run pip-audit   # dev extra, as in CI
 python3 scripts/check.py
 ```
 
