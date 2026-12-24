@@ -7,7 +7,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/lab-Forward--Deployed%20AI-2B6A8F?style=flat-square" alt="Forward-Deployed AI Lab">
-  <img src="https://img.shields.io/badge/status-proposal%2C%20no%20code%20yet-B26B00?style=flat-square" alt="Status: proposal, no code yet">
+  <img src="https://img.shields.io/badge/status-first%20slice%2C%20synthetic-B26B00?style=flat-square" alt="Status: first slice, synthetic data">
   <img src="https://img.shields.io/badge/data-synthetic%20only-A0473A?style=flat-square" alt="Data: synthetic only">
   <img src="https://img.shields.io/badge/project-AI%20FinOps-5B6773?style=flat-square" alt="Project: AI FinOps">
 </p>
@@ -16,9 +16,9 @@
 
 It's heading towards AI unit economics (cost per inference, cost per outcome and total cost of AI) tied to the value each AI product delivers. That way the next "why is the AI bill this big?" comes with an answer, not a shrug.
 
-**Status:** Active. The architecture and contracts are a proposal and nothing is implemented yet.
+**Status:** Active. A first slice runs locally on synthetic data: allocation, reconciliation against a mock billing export and cost per successful task. The API, PostgreSQL, dbt and dashboard are still a proposal. Nothing is measured against real bills.
 
-The target organisation is `forward-deployed-ai-lab` and the current owner is `marmigrace`. Everything below is a plan.
+The target organisation is `forward-deployed-ai-lab` and the current owner is `marmigrace`. The slice described under [Getting started](#getting-started) is implemented and tested on synthetic data. Everything else below is a plan.
 
 ## Contents
 
@@ -59,7 +59,7 @@ The first slice will ingest synthetic usage and cost rows, apply a dated price c
 
 ## Planned stack
 
-Python 3.12, FastAPI, PostgreSQL, dbt Core, Next.js/TypeScript and optional Power BI TMDL.
+Python 3.12, FastAPI, PostgreSQL, dbt Core, Next.js/TypeScript and optional Power BI TMDL. The first slice uses Python 3.12, uv, DuckDB, pytest, Ruff and mypy; the rest is proposed.
 
 ## Roadmap
 
@@ -74,15 +74,25 @@ The full breakdown is in the [milestones](docs/roadmap/milestones.md).
 
 ## Getting started
 
-There's no code to run yet, so start by reading. The repository map links the architecture, ADRs, contracts, threat model and milestones. Review them before implementing.
+Needs [uv](https://docs.astral.sh/uv/) and Python 3.12. No cloud access, no accounts, no spend.
 
-Once there is code, [local development](docs/runbooks/local-development.md) starts PostgreSQL with `make up` and stops it with `make down`.
+```bash
+uv sync --all-extras                          # pinned by uv.lock
+PYTHONPATH=src uv run python -m fdai_finops   # reads fixtures/, writes examples/reports/
+uv run pytest                                 # 162 tests
+python3 scripts/check.py                      # the full local check
+```
+
+The run reads the synthetic fixtures in [`fixtures/`](fixtures/), stores raw records in DuckDB, and writes `report.json` and `report.md`. It exits 0 on a passing reconciliation, 1 when the reconciliation fails (out of tolerance or unpriced usage) and 2 on bad input such as a currency mismatch or a conflicting record. Use `--fixtures DIR`, `--out DIR` and `--db FILE` to change the paths. A `--db` file is scratch space: it is pinned to one set of inputs and refused if they change. How the numbers are worked out, the stub contract, the rounding and tolerance rules and what is not proven: [usage reconciliation](docs/architecture/usage-reconciliation.md). A committed example is in [`examples/reports/report.md`](examples/reports/report.md).
+
+For the proposed PostgreSQL setup, see [local development](docs/runbooks/local-development.md).
 
 ## Repository map
 
 | Read | Why |
 |---|---|
 | [Solution overview](docs/architecture/solution-overview.md) | Goal, components, data flow and boundaries |
+| [Usage reconciliation](docs/architecture/usage-reconciliation.md) | What the first slice does, its rules and what it does not prove |
 | [Architecture decisions](docs/adr/) | Language, persistence, deployment, observability, contracts |
 | Contracts | [`openapi.yaml`](contracts/openapi.yaml), [`usage-event.schema.json`](contracts/usage-event.schema.json) |
 | [Threat model](docs/threat-model/README.md) | Trust boundaries and risks |
