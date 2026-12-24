@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from conftest import usage
@@ -95,11 +96,29 @@ def test_db_with_records_but_no_fingerprint_is_refused(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "path",
-    ["md:my_db", "MD:x", "motherduck:x", "s3://bucket/x.duckdb", "https://example.invalid/x"],
+    [
+        "md:my_db",
+        "MD:x",
+        "motherduck:x",
+        "s3://bucket/x.duckdb",
+        "https://example.invalid/x",
+        " md:x",
+        "md:x ",
+        "\tmd:x",
+        "md :x",
+        "motherduck :x",
+        "  MotherDuck:x",
+    ],
 )
-def test_hosted_db_targets_are_refused(path: str) -> None:
+def test_hosted_db_targets_are_refused_without_connecting(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from fdai_finops.errors import ValidationError
 
+    def fail(*_a: object, **_k: object) -> None:
+        raise AssertionError("duckdb.connect must not be called")
+
+    monkeypatch.setattr(duckdb, "connect", fail)
     with pytest.raises(ValidationError):
         Store(path)
 

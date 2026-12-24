@@ -5,6 +5,7 @@ import json
 import shutil
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from conftest import FIXTURES
@@ -210,10 +211,17 @@ def test_db_that_is_a_directory_or_not_duckdb_or_has_no_parent_exits_2(
         assert err.startswith("FAILED:") and "Traceback" not in err
 
 
-@pytest.mark.parametrize("target", ["md:db", "MD:db", "motherduck:db", "s3://b/x.duckdb"])
-def test_hosted_db_targets_exit_2(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], target: str
+@pytest.mark.parametrize("target", ["md:db", " MD:db", "motherduck:db", "s3://b/x.duckdb"])
+def test_hosted_db_targets_exit_2_without_connecting(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    target: str,
 ) -> None:
+    def fail(*_a: object, **_k: object) -> None:
+        raise AssertionError("duckdb.connect must not be called")
+
+    monkeypatch.setattr(duckdb, "connect", fail)
     assert main(["--fixtures", str(FIXTURES), "--out", str(tmp_path / "o"), "--db", target]) == 2
     assert "FAILED:" in capsys.readouterr().err
 
@@ -265,3 +273,29 @@ def test_structurally_wrong_input_is_a_validation_error_not_a_crash(
     err = capsys.readouterr().err
     assert "ValidationError" in err or "CurrencyMismatchError" in err or "FAILED:" in err
     assert "Traceback" not in err
+
+
+def test_event_time_overflow_and_deep_nesting_exit_2_cleanly(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name, line in (
+        ("usage_events.jsonl", None),
+        ("config.json", "[" * 100000),
+    ):
+        fx = tmp_path / name.split(".")[0]
+        shutil.copytree(FIXTURES, fx)
+        if line is None:
+            first, *rest = (fx / name).read_text().splitlines()
+            row = json.loads(first)
+            row["event_time"] = "0001-01-01T00:00:00+23:59"
+            (fx / name).write_text("\n".join([json.dumps(row), *rest]) + "\n")
+        else:
+            (fx / name).write_text(line)
+        assert main(["--fixtures", str(fx), "--out", str(tmp_path / "o")]) == 2
+        err = capsys.readouterr().err
+        assert err.startswith("FAILED:") and "Traceback" not in err
+    jl = tmp_path / "jl"
+    shutil.copytree(FIXTURES, jl)
+    (jl / "outcomes.jsonl").write_text("[" * 100000 + "\n")
+    assert main(["--fixtures", str(jl), "--out", str(tmp_path / "o")]) == 2
+    assert capsys.readouterr().err.startswith("FAILED:")

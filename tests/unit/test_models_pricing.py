@@ -6,7 +6,7 @@ import pytest
 
 from conftest import usage
 from fdai_finops.errors import CurrencyMismatchError, PriceCardError, ValidationError
-from fdai_finops.models import parse_outcome, parse_usage
+from fdai_finops.models import parse_date, parse_outcome, parse_usage, parse_utc
 from fdai_finops.pricing import PriceCard, parse_price_entry
 
 
@@ -178,3 +178,20 @@ def test_price_text_is_bounded_and_free_of_control_characters(over: dict[str, An
 def test_price_card_entries_must_be_a_list_of_objects(entries: Any) -> None:
     with pytest.raises(ValidationError):
         PriceCard.from_dict({"currency": "USD", "entries": entries}, "USD")
+
+
+@pytest.mark.parametrize(
+    "value", ["0001-01-01T00:00:00+23:59", "9999-12-31T23:59:59-23:59"]
+)
+def test_timestamp_that_overflows_utc_is_a_validation_error(value: str) -> None:
+    with pytest.raises(ValidationError, match="bad timestamp"):
+        parse_utc(value, "event_time")
+
+
+def test_type_error_messages_have_no_stray_comma() -> None:
+    with pytest.raises(ValidationError) as ts:
+        parse_utc(5, "t")
+    with pytest.raises(ValidationError) as day:
+        parse_date(5, "d")
+    assert str(ts.value).endswith("timestamp")
+    assert str(day.value).endswith("YYYY-MM-DD")

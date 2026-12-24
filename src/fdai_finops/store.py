@@ -15,7 +15,7 @@ import duckdb
 
 from .errors import IngestConflictError, StaleStoreError, ValidationError
 
-KINDS = ("usage", "outcome", "export", "price")
+KINDS = ("usage", "outcome", "export")
 
 
 def content_hash(record: dict[str, Any]) -> str:
@@ -39,8 +39,8 @@ class RawRecord:
 
 class Store:
     def __init__(self, path: str = ":memory:") -> None:
-        lowered = path.lower()
-        if "://" in lowered or lowered.startswith(("md:", "motherduck:")):
+        compact = "".join(path.lower().split())  # "md :x" and "\tmd:x" must not slip through
+        if path != path.strip() or "://" in compact or compact.startswith(("md:", "motherduck:")):
             raise ValidationError("db: only a local file or :memory: is allowed")
         self._db = duckdb.connect(path)
         self._db.execute(

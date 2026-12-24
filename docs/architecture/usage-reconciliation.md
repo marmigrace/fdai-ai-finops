@@ -47,9 +47,9 @@ Rule: `abs(export - estimate) <= abs_tolerance`, on amounts rounded to 2 decimal
 
 ## Input limits and storage
 
-- Decimal text is plain digits only (no exponent, underscore or plus sign), at most 12 integer and 12 fractional digits, and no more than 1,000,000,000 in magnitude. Token counts are 0 to 10^12. Identifiers, model names and price sources are at most 200 characters with no control characters. Digits are ASCII only. The model name `TOTAL` is reserved (it is the summary row in reconciliation) and is rejected. Surrounding spaces in text fields are stripped before hashing, so `u-001 ` and `u-001` are the same record.
+- Decimal text is plain digits only (no exponent, underscore or plus sign), at most 12 integer and 12 fractional digits, and no more than 1,000,000,000 in magnitude. Token counts are 0 to 10^12. Identifiers, model names and price sources are at most 200 characters with no control characters. The model name `TOTAL` is reserved (it is the summary row in reconciliation) and is rejected. Surrounding spaces in text fields are stripped before hashing, so `u-001 ` and `u-001` are the same record.
 - All inputs are read and validated first (including export currency and period), then stored in one DuckDB transaction. Any error rolls back, so a bad file stores nothing. Error messages give the kind, file, record index and a truncated hash, not record contents.
-- A `--db` file is scratch space. It records a fingerprint of the inputs and config and refuses a run with different ones, or a file that has records but no fingerprint, so stale records cannot mix into a later report. Only local files and `:memory:` are accepted: `md:`, `motherduck:` and `://` targets are refused. A bad `--db` or `--out` path prints `FAILED:` and exits 2.
+- A `--db` file is scratch space. It records a fingerprint of the inputs and config and refuses a run with different ones, or a file that has records but no fingerprint, so stale records cannot mix into a later report. Only local files and `:memory:` are accepted: `md:`, `motherduck:`, `://` targets and paths with leading or trailing whitespace are refused before any connection. A bad `--db` or `--out` path prints `FAILED:` and exits 2.
 - Markdown output escapes every data-derived value (control characters collapsed, `\ | ` [ ] ! < > & * _ ~` escaped). The JSON report is the source of truth.
 
 ## Exception handling
@@ -93,9 +93,9 @@ Prices per million tokens (synthetic): small 0.50 in, 1.50 out, 0.05 cached. Lar
 
 Sum 20.083328, rounded 20.08. Small lines 8.25, large 11.833328 (11.83). Export: small 8.25, large 11.84 (listed twice, counted once), total 20.09, difference 0.01, within 0.05. Cost per successful task: 20.083328 / 6 = 3.347221..., reported 3.35.
 
-## Adapter to gateway telemetry and evaluation runs
+## Adapter to gateway telemetry
 
-Not built. The seam is the `UsageRecord` and `OutcomeRecord` parsers: when FDAI-01 and FDAI-02 publish contracts, add a mapping from their fields to these two shapes. `trace_id` joins usage to outcomes and `evaluation_run_id` is carried through to the provenance section. Until then this is a plan, not a tested integration.
+Not built. When FDAI-01 and FDAI-02 publish contracts, map their fields onto the `UsageRecord` and `OutcomeRecord` parsers. Until then this is a plan, not a tested integration.
 
 ## Not proven
 

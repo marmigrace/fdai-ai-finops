@@ -27,7 +27,7 @@ def _read_jsonl(path: Path) -> list[dict[str, Any]]:
             continue
         try:
             row = json.loads(line)
-        except json.JSONDecodeError as exc:
+        except (json.JSONDecodeError, RecursionError) as exc:
             raise ValidationError(f"{path.name} line {number}: not valid JSON") from exc
         if not isinstance(row, dict):
             raise ValidationError(f"{path.name} line {number}: expected a JSON object")
@@ -47,7 +47,7 @@ def _read_csv(path: Path) -> list[dict[str, Any]]:
 def _read_json_object(path: Path) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, RecursionError) as exc:
         raise ValidationError(f"{path.name}: not valid JSON") from exc
     if not isinstance(value, dict):
         raise ValidationError(f"{path.name}: expected a JSON object")

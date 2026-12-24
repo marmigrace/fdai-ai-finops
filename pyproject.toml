@@ -6,7 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = ["duckdb"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "mypy"]
+dev = ["pytest", "ruff", "mypy", "pip-audit==2.10.1"]
 
 [tool.uv]
 # No build backend: the package is run from src/ (see README), so no extra dependency is needed.

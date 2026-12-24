@@ -56,19 +56,22 @@ def _count(raw: dict[str, Any], field: str, *, default: int | None = None) -> in
 def parse_utc(value: Any, field: str) -> datetime:
     """Parse an ISO timestamp that carries a UTC offset (Z or +00:00). Naive times are refused."""
     if not isinstance(value, str):
-        raise ValidationError(f"{field}: expected an ISO timestamp, ")
+        raise ValidationError(f"{field}: expected an ISO timestamp")
     try:
         parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise ValidationError(f"{field}: bad timestamp") from exc
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValidationError(f"{field}: timestamp needs a UTC offset")
-    return parsed.astimezone(UTC)
+    try:
+        return parsed.astimezone(UTC)
+    except OverflowError as exc:  # e.g. year 0001 with a +23:59 offset
+        raise ValidationError(f"{field}: bad timestamp") from exc
 
 
 def parse_date(value: Any, field: str) -> date:
     if not isinstance(value, str):
-        raise ValidationError(f"{field}: expected YYYY-MM-DD, ")
+        raise ValidationError(f"{field}: expected YYYY-MM-DD")
     try:
         return date.fromisoformat(value)
     except ValueError as exc:
