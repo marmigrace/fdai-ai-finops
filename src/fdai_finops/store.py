@@ -6,12 +6,14 @@ Same source ID with different content = conflict, raised. Nothing is updated or 
 
 import hashlib
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
 import duckdb
 
-from .errors import IngestConflictError
+from .errors import IngestConflictError, StaleStoreError
 
 KINDS = ("usage", "outcome", "export", "price")
 
@@ -44,6 +46,30 @@ class Store:
             "source_file VARCHAR NOT NULL, payload VARCHAR NOT NULL, "
             "PRIMARY KEY (kind, source_id))"
         )
+        self._db.execute(
+            "CREATE TABLE IF NOT EXISTS run_meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL)"
+        )
+
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        """All-or-nothing: any error inside rolls back every insert made inside."""
+        self._db.execute("BEGIN TRANSACTION")
+        try:
+            yield
+        except BaseException:
+            self._db.execute("ROLLBACK")
+            raise
+        self._db.execute("COMMIT")
+
+    def bind_inputs(self, fingerprint: str) -> None:
+        """Pin this file to one set of inputs. A later run with other inputs is refused."""
+        row = self._db.execute("SELECT value FROM run_meta WHERE key = 'fingerprint'").fetchone()
+        if row is None:
+            self._db.execute("INSERT INTO run_meta VALUES ('fingerprint', ?)", [fingerprint])
+        elif row[0] != fingerprint:
+            raise StaleStoreError(
+                "this DuckDB file was filled from different inputs or config; use a new file"
+            )
 
     def close(self) -> None:
         self._db.close()
@@ -54,10 +80,11 @@ class Store:
         if kind not in KINDS:
             raise ValueError(f"unknown kind {kind!r}")
         new = duplicates = 0
-        for record in records:
+        for index, record in enumerate(records):
+            where = f"{kind} {source_file}[{index}]"  # never print record contents
             source_id = str(record.get(id_field, "")).strip()
             if not source_id:
-                raise IngestConflictError(f"{kind}: record without {id_field}: {record!r}")
+                raise IngestConflictError(f"{where}: missing {id_field}")
             digest = content_hash(record)
             row = self._db.execute(
                 "SELECT content_hash FROM raw_records WHERE kind = ? AND source_id = ?",
@@ -73,7 +100,7 @@ class Store:
                 duplicates += 1
             else:
                 raise IngestConflictError(
-                    f"{kind} {source_id}: seen before with different content "
+                    f"{where}: ID seen before with different content "
                     f"(stored {row[0][:12]}, new {digest[:12]})"
                 )
         return IngestStats(new, duplicates)

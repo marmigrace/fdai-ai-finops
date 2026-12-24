@@ -1,5 +1,6 @@
 """Run configuration: period, currency, tolerance and the labelled assumptions."""
 
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -38,14 +39,14 @@ class Config:
 
 def parse_config(raw: dict[str, Any]) -> Config:
     period = str(raw.get("period", ""))
-    try:
-        datetime.strptime(period, "%Y-%m")
-    except ValueError as exc:
-        raise ValidationError(f"period: expected YYYY-MM, got {period!r}") from exc
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", period):
+        raise ValidationError("period: expected YYYY-MM")
     tolerance = parse_decimal(raw.get("abs_tolerance"), "abs_tolerance")
     if tolerance < 0:
         raise ValidationError("abs_tolerance: must not be negative")
     assumptions = raw.get("assumptions", {})
+    if not isinstance(assumptions, dict):
+        raise ValidationError("assumptions: expected an object")
     multipliers = tuple(
         parse_decimal(m, "sensitivity_multipliers")
         for m in assumptions.get("sensitivity_multipliers", ["1"])

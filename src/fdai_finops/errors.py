@@ -23,3 +23,7 @@ class PriceCardError(FinopsError):
 
 class ReconciliationFailedError(FinopsError):
     """Reconciliation is out of tolerance or incomplete."""
+
+
+class StaleStoreError(FinopsError):
+    """The DuckDB file was filled from different inputs. Use a fresh file."""

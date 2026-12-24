@@ -11,6 +11,7 @@ from fdai_finops.errors import (
     CurrencyMismatchError,
     IngestConflictError,
     ReconciliationFailedError,
+    ValidationError,
 )
 from fdai_finops.pricing import PriceCard
 from fdai_finops.report import to_json
@@ -191,11 +192,48 @@ def test_cost_per_outcome_failed_and_unknown_cost_stays_in_numerator(
     assert c["cost_per_successful_task"] == "1.50"  # 1.50 total / 1 success
 
 
-def test_outcome_without_usage_is_counted(cfg: Config, card: PriceCard) -> None:
+def test_outcome_without_usage_is_excluded_and_fails(cfg: Config, card: PriceCard) -> None:
     store = make_store([usage("a")], [outcome("o1", "t-a"), outcome("o2", "t-missing")])
-    c = analyse(store, cfg, card)["cost_per_outcome"]
+    r = analyse(store, cfg, card)
+    c = r["cost_per_outcome"]
     assert c["outcomes_without_usage"] == 1
-    assert c["cost_per_successful_task"] == "0.25"  # 0.50 / 2 successes
+    assert c["counts"]["success"] == 1  # the orphan is not in the denominator
+    assert c["cost_per_successful_task"] == "0.50"
+    assert r["status"] == "fail"
+    assert any("no priced in-period usage" in x for x in r["failure_reasons"])
+
+
+def test_two_outcomes_for_one_trace_are_refused_not_double_counted(
+    cfg: Config, card: PriceCard
+) -> None:
+    store = make_store([usage("a")], [outcome("o1", "t-a"), outcome("o2", "t-a")])
+    with pytest.raises(ValidationError, match="same trace_id"):
+        analyse(store, cfg, card)
+
+
+def test_pipe_in_names_does_not_collide(cfg: Config, card: PriceCard) -> None:
+    store = make_store(
+        [
+            usage("a", team_id="a|b", application_id="c"),
+            usage("b", team_id="a", application_id="b|c"),
+        ],
+        exports=[export("x", "model-small", "1.00")],
+    )
+    r = analyse(store, cfg, card)
+    assert len(r["allocations"]) == 2
+    assert [x["amount"] for x in r["allocations"]] == ["0.50", "0.50"]
+    assert r["status"] == "pass"
+
+
+def test_allocated_sum_mismatch_is_a_failure_reason(
+    cfg: Config, card: PriceCard, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "fdai_finops.engine.allocate_cents", lambda parts: {k: Decimal("9.99") for k in parts}
+    )
+    r = analyse(make_store([usage("a")], exports=[export("x", "model-small", "0.50")]), cfg, card)
+    assert r["status"] == "fail"
+    assert "allocated sum differs from the estimated total" in r["failure_reasons"]
 
 
 def test_assumptions_scale_in_sensitivity(cfg: Config, card: PriceCard) -> None:

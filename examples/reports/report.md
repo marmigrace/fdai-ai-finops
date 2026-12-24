@@ -31,6 +31,7 @@ Reconciliation status: **PASS**
 - Late arrivals (counted): u-010
 - Out of period (excluded): u-011
 - Unpriced: none
+- Outcomes with no priced in-period usage (excluded): 0
 
 ## Cost per successful task
 - Denominator: successful outcomes (status == success) in the period
@@ -42,10 +43,10 @@ Reconciliation status: **PASS**
 
 | Scenario | Assumption multiplier | Total | Per successful task |
 |---|---|---|---|
-| measured_only | - | 20.08 | 3.35 |
-| measured_plus_assumed | 0.5 | 42.58 | 7.10 |
-| measured_plus_assumed | 1 | 65.08 | 10.85 |
-| measured_plus_assumed | 2 | 110.08 | 18.35 |
+| measured\_only | - | 20.08 | 3.35 |
+| measured\_plus\_assumed | 0.5 | 42.58 | 7.10 |
+| measured\_plus\_assumed | 1 | 65.08 | 10.85 |
+| measured\_plus\_assumed | 2 | 110.08 | 18.35 |
 
 ## Prices used (all synthetic unless stated)
 - model-large@2026-01-01: in 10.00, out 30.00, cached 1.00 per million; source: synthetic: invented for fdai-ai-finops tests (2026-12-25)

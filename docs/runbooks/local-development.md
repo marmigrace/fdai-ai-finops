@@ -11,4 +11,4 @@ uv run pytest
 python3 scripts/check.py
 ```
 
-Exit code 0 = reconciliation passed, 1 = failed (see the reasons on stderr and in `report.json`), 2 = bad input (conflicting record, mixed currency, wrong period). Pass `--db path.duckdb` to keep the raw store between runs; a rerun on the same inputs adds nothing. Delete that file to clean up. Details: [usage reconciliation](../architecture/usage-reconciliation.md).
+Exit code 0 = reconciliation passed, 1 = failed (see the reasons on stderr and in `report.json`), 2 = bad input (conflicting record, mixed currency, wrong period). Pass `--db path.duckdb` to keep the raw store. It is scratch only: pinned to one set of inputs and refused (exit 2) if inputs or config change. A rerun on the same inputs adds nothing. Delete the file to clean up. Details: [usage reconciliation](../architecture/usage-reconciliation.md).

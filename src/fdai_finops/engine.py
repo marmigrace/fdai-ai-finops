@@ -10,7 +10,7 @@ from typing import Any
 
 from . import CALCULATION_VERSION
 from .config import Config
-from .errors import CurrencyMismatchError, ReconciliationFailedError
+from .errors import CurrencyMismatchError, ReconciliationFailedError, ValidationError
 from .models import (
     ExportLine,
     OutcomeRecord,
@@ -50,10 +50,17 @@ def _usage(store: Store) -> list[tuple[RawRecord, UsageRecord]]:
     return [(r, parse_usage(r.data)) for r in store.records("usage")]
 
 
-def _reconcile(
-    estimate_by_model: dict[str, Decimal], lines: list[ExportLine], cfg: Config
-) -> dict[str, Any]:
-    export_by_model: dict[str, Decimal] = defaultdict(lambda: ZERO)
+def check_unique_traces(outcomes: list[OutcomeRecord]) -> None:
+    """Two outcomes for one trace would count its cost twice, so refuse them."""
+    seen: set[str] = set()
+    for o in outcomes:
+        if o.trace_id in seen:
+            raise ValidationError("more than one outcome for the same trace_id")
+        seen.add(o.trace_id)
+
+
+def validate_export_lines(lines: list[ExportLine], cfg: Config) -> None:
+    """Wrong currency or period is an error, checked before anything is stored."""
     for line in lines:
         if line.currency != cfg.currency:
             raise CurrencyMismatchError(
@@ -63,6 +70,14 @@ def _reconcile(
             raise ReconciliationFailedError(
                 f"export line {line.line_id}: period {line.period} != {cfg.period}"
             )
+
+
+def _reconcile(
+    estimate_by_model: dict[str, Decimal], lines: list[ExportLine], cfg: Config
+) -> dict[str, Any]:
+    validate_export_lines(lines, cfg)
+    export_by_model: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    for line in lines:
         export_by_model[line.model] += line.amount
 
     rows: list[dict[str, Any]] = []
@@ -97,15 +112,17 @@ def _outcomes(
 ) -> dict[str, Any]:
     counts = {"success": 0, "failed": 0, "unknown": 0}
     minutes = ZERO
-    measured = ZERO
     without_usage = 0
+    linked_traces: set[str] = set()
     for o in outcomes:
+        if o.trace_id not in cost_by_trace:
+            without_usage += 1  # no priced in-period usage: excluded from every figure below
+            continue
+        linked_traces.add(o.trace_id)
         counts[o.status] += 1
         minutes += o.human_review_minutes
-        if o.trace_id in cost_by_trace:
-            measured += cost_by_trace[o.trace_id]
-        else:
-            without_usage += 1
+    # One outcome per trace is enforced in analyse, so each trace cost is counted exactly once.
+    measured = sum((cost_by_trace[t] for t in linked_traces), ZERO)
     # Cost of failed and unknown tasks stays in the numerator: successes carry the cost of waste.
     successes = counts["success"]
     review = minutes / Decimal(60) * cfg.human_review_rate_per_hour
@@ -135,7 +152,7 @@ def _outcomes(
         "denominator": "successful outcomes (status == success) in the period",
         "numerator": "priced usage cost of every trace that has an outcome, incl. failed/unknown",
         "counts": counts,
-        "outcomes_without_usage": without_usage,
+        "outcomes_without_usage": without_usage,  # excluded; makes the status fail
         "measured_cost": _s(round_money(measured)),
         "cost_per_successful_task": per_success(measured),
         "reason": None if successes else "no_successful_outcomes",
@@ -201,7 +218,7 @@ def analyse(store: Store, cfg: Config, card: PriceCard) -> dict[str, Any]:
             }
         )
 
-    rounded = allocate_cents({"|".join(k): v for k, v in groups.items()})
+    rounded = allocate_cents(groups)
     allocations = []
     for key in sorted(groups):
         team, app, model = key
@@ -210,7 +227,7 @@ def analyse(store: Store, cfg: Config, card: PriceCard) -> dict[str, Any]:
                 "team": team,
                 "application": app,
                 "model": model,
-                "amount": _s(rounded["|".join(key)]),
+                "amount": _s(rounded[key]),
                 "event_ids": sorted(group_events[key]),
             }
         )
@@ -227,6 +244,14 @@ def analyse(store: Store, cfg: Config, card: PriceCard) -> dict[str, Any]:
         reasons.append(f"{len(unpriced)} usage record(s) have no price: estimate is incomplete")
 
     outcomes = [parse_outcome(r.data) for r in store.records("outcome")]
+    check_unique_traces(outcomes)
+    cost_outcome = _outcomes(outcomes, cost_by_trace, cfg)
+    if cost_outcome["outcomes_without_usage"]:
+        reasons.append(
+            f"{cost_outcome['outcomes_without_usage']} outcome(s) have no priced in-period usage"
+        )
+    if sum(rounded.values(), ZERO) != round_money(total_unrounded):
+        reasons.append("allocated sum differs from the estimated total")
     return {
         "calculation_version": CALCULATION_VERSION,
         "synthetic": True,
@@ -247,7 +272,7 @@ def analyse(store: Store, cfg: Config, card: PriceCard) -> dict[str, Any]:
         "late_arrivals": sorted(late),
         "out_of_period": out_of_period,
         "reconciliation": reconciliation,
-        "cost_per_outcome": _outcomes(outcomes, cost_by_trace, cfg),
+        "cost_per_outcome": cost_outcome,
         "provenance": {
             "prices_used": [_price_dict(prices_used[k]) for k in sorted(prices_used)],
             "late_cutoff": cfg.late_cutoff_utc.isoformat(),

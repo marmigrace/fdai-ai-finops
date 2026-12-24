@@ -45,12 +45,19 @@ Each price entry needs `source`, `source_date`, `effective_from`, optional `effe
 
 Rule: `abs(export - estimate) <= abs_tolerance`, on amounts rounded to 2 decimal places, checked for each model line and for the total. The value is `0.05` USD (synthetic) in `fixtures/config.json`. It is an absolute amount, chosen for the fixtures, and has no real-world basis yet. The status is `pass` only if every line is within tolerance and no usage is unpriced. Otherwise `fail`: the report lists the reasons, the CLI exits 1, and `raise_for_status` raises `ReconciliationFailedError`. Calculations are never adjusted to force a match.
 
+## Input limits and storage
+
+- Decimal text is plain digits only (no exponent, underscore or plus sign), at most 12 integer and 12 fractional digits, and no more than 1,000,000,000 in magnitude. Token counts are 0 to 10^12. Identifiers are at most 200 characters with no control characters.
+- All inputs are read and validated first (including export currency and period), then stored in one DuckDB transaction. Any error rolls back, so a bad file stores nothing. Error messages give the kind, file, record index and a truncated hash, not record contents.
+- A `--db` file is scratch space. It records a fingerprint of the inputs and config and refuses a run with different ones, so stale records cannot mix into a later report.
+- Markdown output escapes every data-derived value (control characters collapsed, `\ | ` [ ] ! < > & * _ ~` escaped). The JSON report is the source of truth.
+
 ## Exception handling
 
 | Case | Behaviour |
 |---|---|
 | Exact duplicate record (same ID, same content) | Ignored, counted in `duplicates_ignored`. Totals do not change |
-| Same ID, different content | `IngestConflictError`, exit 2. Raw records never change |
+| Same ID, different content | `IngestConflictError`, exit 2, nothing stored. Raw records never change |
 | Usage ingested after `late_cutoff` | Counted, listed in `late_arrivals`. A rerun after a late arrival changes the result visibly |
 | Usage outside the period | Excluded from totals, listed in `out_of_period` with its cost |
 | No `team_id` | Allocated to `UNALLOCATED`, reported in `totals.unallocated` |
@@ -64,6 +71,7 @@ Rule: `abs(export - estimate) <= abs_tolerance`, on amounts rounded to 2 decimal
 - No successful outcomes: the value is `null` with `reason: no_successful_outcomes`. No division happens.
 - Unknown outcomes are counted separately and are not in the denominator.
 - Assumptions (synthetic, labelled in the report): human review cost (minutes x hourly rate) and a fixed infra cost per period. They are never mixed into measured cost. Scenarios show measured only and measured plus assumptions at multipliers 0.5, 1 and 2.
+- At most one outcome per `trace_id` (more is a validation error, exit 2), so a trace cost is counted once. An outcome whose trace has no priced in-period usage is excluded from every figure and makes the status `fail`.
 - Usage with no outcome is in the allocation and reconciliation, but not in this numerator.
 
 ## Fixture arithmetic (what the golden tests assert)

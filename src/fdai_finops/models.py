@@ -4,6 +4,7 @@ This is not the published contracts/usage-event.schema.json (protected). It is t
 shape this slice needs, validated here, and is replaced when FDAI-01/02 land.
 """
 
+import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -12,6 +13,8 @@ from typing import Any, Literal
 from .errors import ValidationError
 from .money import parse_decimal
 
+MAX_TEXT = 200
+MAX_TOKENS = 10**12
 OutcomeStatus = Literal["success", "failed", "unknown"]
 
 
@@ -22,8 +25,11 @@ def _text(raw: dict[str, Any], field: str, *, required: bool = True) -> str | No
             raise ValidationError(f"{field}: required")
         return None
     if not isinstance(value, str):
-        raise ValidationError(f"{field}: expected a string, got {value!r}")
-    return value.strip()
+        raise ValidationError(f"{field}: expected a string")
+    value = value.strip()
+    if len(value) > MAX_TEXT or any(unicodedata.category(c).startswith("C") for c in value):
+        raise ValidationError(f"{field}: too long or contains control characters")
+    return value
 
 
 def _req(raw: dict[str, Any], field: str) -> str:
@@ -34,31 +40,31 @@ def _req(raw: dict[str, Any], field: str) -> str:
 
 def _count(raw: dict[str, Any], field: str, *, default: int | None = None) -> int:
     value = raw.get(field, default)
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ValidationError(f"{field}: expected a non-negative integer, got {value!r}")
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= MAX_TOKENS:
+        raise ValidationError(f"{field}: expected an integer from 0 to {MAX_TOKENS}")
     return value
 
 
 def parse_utc(value: Any, field: str) -> datetime:
     """Parse an ISO timestamp that carries a UTC offset (Z or +00:00). Naive times are refused."""
     if not isinstance(value, str):
-        raise ValidationError(f"{field}: expected an ISO timestamp, got {value!r}")
+        raise ValidationError(f"{field}: expected an ISO timestamp, ")
     try:
         parsed = datetime.fromisoformat(value)
     except ValueError as exc:
-        raise ValidationError(f"{field}: bad timestamp {value!r}") from exc
+        raise ValidationError(f"{field}: bad timestamp") from exc
     if parsed.tzinfo is None or parsed.utcoffset() is None:
-        raise ValidationError(f"{field}: timestamp needs a UTC offset: {value!r}")
+        raise ValidationError(f"{field}: timestamp needs a UTC offset")
     return parsed.astimezone(UTC)
 
 
 def parse_date(value: Any, field: str) -> date:
     if not isinstance(value, str):
-        raise ValidationError(f"{field}: expected YYYY-MM-DD, got {value!r}")
+        raise ValidationError(f"{field}: expected YYYY-MM-DD, ")
     try:
         return date.fromisoformat(value)
     except ValueError as exc:
-        raise ValidationError(f"{field}: bad date {value!r}") from exc
+        raise ValidationError(f"{field}: bad date") from exc
 
 
 @dataclass(frozen=True)
@@ -110,7 +116,7 @@ class OutcomeRecord:
 def parse_outcome(raw: dict[str, Any]) -> OutcomeRecord:
     status = raw.get("status")
     if status not in ("success", "failed", "unknown"):
-        raise ValidationError(f"status: expected success|failed|unknown, got {status!r}")
+        raise ValidationError("status: expected success, failed or unknown")
     minutes = parse_decimal(raw.get("human_review_minutes", "0"), "human_review_minutes")
     if minutes < 0:
         raise ValidationError("human_review_minutes: must not be negative")

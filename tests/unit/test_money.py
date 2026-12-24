@@ -56,3 +56,32 @@ def test_allocate_cents_empty_and_zero() -> None:
 def test_allocate_cents_many_parts_always_sum_exactly() -> None:
     parts = {f"k{i:03d}": Decimal(i) / Decimal(7) for i in range(1, 200)}
     assert sum(allocate_cents(parts).values()) == round_money(sum(parts.values(), Decimal(0)))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "1_000",
+        "1e3",
+        "1E-2",
+        "+1",
+        "0x10",
+        "1,5",
+        "",
+        " ",
+        "1" * 13,
+        "0." + "1" * 13,
+        "1000000001",
+        "-1000000001",
+        10**10,
+        "1e999999999",
+    ],
+)
+def test_parse_decimal_rejects_underscores_exponents_and_huge_values(bad: object) -> None:
+    with pytest.raises(ValidationError):
+        parse_decimal(bad, "amount")
+
+
+def test_parse_decimal_boundaries() -> None:
+    assert parse_decimal("1000000000", "x") == Decimal(10) ** 9
+    assert parse_decimal(" -0.5 ", "x") == Decimal("-0.5")

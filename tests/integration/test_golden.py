@@ -121,3 +121,77 @@ def test_rerun_against_same_duckdb_file_is_idempotent(tmp_path: Path) -> None:
     second = build_report(FIXTURES, db)
     assert second["totals"] == first["totals"]
     assert all(i["new"] == 0 for i in second["provenance"]["inputs"])
+
+
+def _copy(tmp_path: Path) -> Path:
+    bad = tmp_path / "fx"
+    shutil.copytree(FIXTURES, bad)
+    return bad
+
+
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("usage_events.jsonl", "{not json\n"),
+        ("usage_events.jsonl", "[1, 2]\n"),
+        ("usage_events.jsonl", "\xff\xfe\n"),
+        ("outcomes.jsonl", '{"outcome_id": "o", "trace_id": "t", "status": "maybe"}\n'),
+        ("billing_export.csv", "line_id,period,model,amount,currency\nx,2026-11,m,1e3,USD\n"),
+        ("billing_export.csv", "line_id,period,model,amount,currency\nx,2026-11,m\n"),
+        ("billing_export.csv", "line_id,period,model,amount,currency\nx,2026-11,m,1,USD,extra\n"),
+        ("config.json", "[]"),
+        ("config.json", "{"),
+        ("price_card.json", '{"currency": "USD", "entries": [1]}'),
+    ],
+)
+def test_malformed_input_prints_failed_and_exits_2(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, content: str
+) -> None:
+    bad = _copy(tmp_path)
+    (bad / name).write_bytes(content.encode("latin-1"))
+    assert main(["--fixtures", str(bad), "--out", str(tmp_path / "o")]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("FAILED:") and "Traceback" not in err
+
+
+def test_missing_file_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    bad = _copy(tmp_path)
+    (bad / "outcomes.jsonl").unlink()
+    assert main(["--fixtures", str(bad), "--out", str(tmp_path / "o")]) == 2
+    assert "FAILED:" in capsys.readouterr().err
+
+
+def test_duplicate_trace_outcomes_exit_2_and_store_nothing(tmp_path: Path) -> None:
+    bad = _copy(tmp_path)
+    with (bad / "outcomes.jsonl").open("a") as f:
+        f.write('{"outcome_id":"o-dup","trace_id":"t-001","status":"success"}\n')
+    db = tmp_path / "s.duckdb"
+    assert main(["--fixtures", str(bad), "--out", str(tmp_path / "o"), "--db", str(db)]) == 2
+    assert not (tmp_path / "o").exists() or not list((tmp_path / "o").iterdir())
+
+
+def test_bad_export_currency_stores_nothing(tmp_path: Path) -> None:
+    from fdai_finops.store import Store
+
+    bad = _copy(tmp_path)
+    (bad / "billing_export.csv").write_text(
+        "line_id,period,model,amount,currency\nx,2026-11,model-small,8.25,EUR\n"
+    )
+    db = str(tmp_path / "s.duckdb")
+    assert main(["--fixtures", str(bad), "--out", str(tmp_path / "o"), "--db", db]) == 2
+    store = Store(db)
+    assert store.records("usage") == [] and store.records("export") == []
+
+
+def test_stale_db_with_different_inputs_is_refused(tmp_path: Path) -> None:
+    db = str(tmp_path / "s.duckdb")
+    assert main(["--fixtures", str(FIXTURES), "--out", str(tmp_path / "a"), "--db", db]) == 0
+    other = _copy(tmp_path)
+    with (other / "usage_events.jsonl").open("a") as f:
+        f.write(
+            '{"event_id":"u-999","trace_id":"t-999","application_id":"a","model":"model-small",'
+            '"deployment":"d","input_tokens":1,"output_tokens":1,'
+            '"event_time":"2026-11-02T00:00:00Z","ingested_at":"2026-11-02T00:00:00Z"}\n'
+        )
+    assert main(["--fixtures", str(other), "--out", str(tmp_path / "b"), "--db", db]) == 2
+    assert main(["--fixtures", str(FIXTURES), "--out", str(tmp_path / "c"), "--db", db]) == 0

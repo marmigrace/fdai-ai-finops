@@ -79,11 +79,11 @@ Needs [uv](https://docs.astral.sh/uv/) and Python 3.12. No cloud access, no acco
 ```bash
 uv sync --all-extras                          # pinned by uv.lock
 PYTHONPATH=src uv run python -m fdai_finops   # reads fixtures/, writes examples/reports/
-uv run pytest                                 # 80 tests
+uv run pytest                                 # 125 tests
 python3 scripts/check.py                      # the full local check
 ```
 
-The run reads the synthetic fixtures in [`fixtures/`](fixtures/), stores raw records in DuckDB, and writes `report.json` and `report.md`. It exits 0 on a passing reconciliation, 1 when the reconciliation fails (out of tolerance or unpriced usage) and 2 on bad input such as a currency mismatch or a conflicting record. Use `--fixtures DIR`, `--out DIR` and `--db FILE` to change the paths. How the numbers are worked out, the stub contract, the rounding and tolerance rules and what is not proven: [usage reconciliation](docs/architecture/usage-reconciliation.md). A committed example is in [`examples/reports/report.md`](examples/reports/report.md).
+The run reads the synthetic fixtures in [`fixtures/`](fixtures/), stores raw records in DuckDB, and writes `report.json` and `report.md`. It exits 0 on a passing reconciliation, 1 when the reconciliation fails (out of tolerance or unpriced usage) and 2 on bad input such as a currency mismatch or a conflicting record. Use `--fixtures DIR`, `--out DIR` and `--db FILE` to change the paths. A `--db` file is scratch space: it is pinned to one set of inputs and refused if they change. How the numbers are worked out, the stub contract, the rounding and tolerance rules and what is not proven: [usage reconciliation](docs/architecture/usage-reconciliation.md). A committed example is in [`examples/reports/report.md`](examples/reports/report.md).
 
 For the proposed PostgreSQL setup, see [local development](docs/runbooks/local-development.md).
 

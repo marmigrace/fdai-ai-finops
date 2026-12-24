@@ -109,3 +109,31 @@ def test_unsourced_or_bad_price_rejected(over: dict[str, Any]) -> None:
 def test_price_card_currency_must_match_config() -> None:
     with pytest.raises(CurrencyMismatchError):
         PriceCard.from_dict({"currency": "EUR", "entries": []}, "USD")
+
+
+def test_token_cap_and_control_characters_rejected() -> None:
+    for over in (
+        {"input_tokens": 10**12 + 1},
+        {"team_id": "a\nb"},
+        {"model": "m\x00"},
+        {"application_id": "a\u200bb"},
+        {"application_id": "x" * 201},
+    ):
+        with pytest.raises(ValidationError):
+            parse_usage({**usage("u"), **over})
+    assert parse_usage({**usage("u"), "input_tokens": 10**12}).input_tokens == 10**12
+
+
+@pytest.mark.parametrize(
+    "period", ["2026-1", "2026-13", "2026-00", "2026-11 ", "26-11", "2026-11-01"]
+)
+def test_config_period_is_strict(period: str) -> None:
+    import json
+
+    from conftest import FIXTURES
+    from fdai_finops.config import parse_config
+
+    raw = json.loads((FIXTURES / "config.json").read_text())
+    raw["period"] = period
+    with pytest.raises(ValidationError):
+        parse_config(raw)
