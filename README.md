@@ -16,8 +16,6 @@
 
 **Status:** Active. The first slice works locally: it prices synthetic usage, allocates the cost to teams, reconciles it against a mock billing export and reports the cost per successful task. All prices and bills are invented, so no figure here describes a real AI cost.
 
-The target organisation is `forward-deployed-ai-lab` and the current owner is `marmigrace`.
-
 *Where it's heading:* AI unit economics (cost per inference, cost per outcome and total cost of AI) tied to the value each AI product delivers. That way the next "why is the AI bill this big?" comes with an answer, not a shrug.
 
 ## Contents
@@ -29,7 +27,6 @@ The target organisation is `forward-deployed-ai-lab` and the current owner is `m
 - [Roadmap](#roadmap)
 - [Getting started](#getting-started)
 - [Repository map](#repository-map)
-- [Under the hood](#under-the-hood)
 - [Checks](#checks)
 - [Contributing](#contributing)
 - [Security](#security)
@@ -99,13 +96,7 @@ PYTHONPATH=src uv run python -m fdai_finops
 
 The run ends with `reconciliation: pass`. It reads [`fixtures/`](fixtures/) and writes `report.json` and `report.md` to `examples/reports/`. The [committed report](examples/reports/report.md) is the same output.
 
-| Exit code | Meaning |
-|---|---|
-| 0 | The reconciliation passed |
-| 1 | The reconciliation failed: out of tolerance, or usage with no price |
-| 2 | The input is invalid, such as a currency mismatch or a conflicting record |
-
-Use `--fixtures DIR`, `--out DIR` and `--db FILE` to change the paths. The money rules, the tolerance and what is not proven are in [usage reconciliation](docs/architecture/usage-reconciliation.md).
+Use `--fixtures DIR`, `--out DIR` and `--db FILE` to change the paths. The [local development runbook](docs/runbooks/local-development.md) lists the exit codes. The money rules, the tolerance and what is not proven are in [usage reconciliation](docs/architecture/usage-reconciliation.md).
 
 ## Repository map
 
@@ -115,24 +106,12 @@ Use `--fixtures DIR`, `--out DIR` and `--db FILE` to change the paths. The money
 | [`fixtures/`](fixtures/) | The synthetic usage, prices, outcomes and billing export |
 | [Usage reconciliation](docs/architecture/usage-reconciliation.md) | What the slice does, its rules and what it does not prove |
 | [Solution overview](docs/architecture/solution-overview.md) | Goal, components, data flow and boundaries |
-| [Architecture decisions](docs/adr/) | Language, persistence, deployment, observability, contracts |
+| [Architecture decisions](docs/adr/) | Proposed decisions on language, persistence, deployment, observability and contracts |
 | Contracts | [`usage-event.schema.json`](contracts/usage-event.schema.json) and [`openapi.yaml`](contracts/openapi.yaml), both proposals. The slice uses its own smaller record shapes |
 | [Threat model](docs/threat-model/README.md) | Trust boundaries and risks |
 | [Case study requirements](docs/case-study/README.md) | What a published case study must show |
 | [Local development](docs/runbooks/local-development.md) | How to run the slice, and its limits |
 | [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) | How to propose changes and report issues |
-
-## Under the hood
-
-Five design decisions are written down as proposed ADRs. Some describe parts that aren't built yet:
-
-| Decision | What was chosen |
-|---|---|
-| [Language and framework](docs/adr/0001-language-framework.md) | Python 3.12 command line for ingestion and calculation (amended to match the slice; FastAPI is a later option) |
-| [Persistence](docs/adr/0002-persistence.md) | Local DuckDB file or in memory for immutable source records (amended to match the slice; PostgreSQL is a later option, hosted DuckDB is refused) |
-| [Deployment](docs/adr/0003-deployment.md) | Local command line with no services (amended to match the slice; Docker Compose for PostgreSQL is a later option) |
-| [Observability](docs/adr/0004-observability.md) | OpenTelemetry captures trace/request IDs, ingestion status, counts, latency and calculation version |
-| [Data contracts and financial semantics](docs/adr/0005-contracts.md) | JSON Schema for usage and cost records, OpenAPI 3.1 for API |
 
 ## Checks
 
