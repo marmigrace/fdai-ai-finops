@@ -3,6 +3,7 @@ name = "fdai-ai-finops"
 version = "0.1.0"
 description = "AI usage allocation, reconciliation and cost per outcome, on synthetic data."
 requires-python = ">=3.12,<3.13"
+license = "MIT"
 dependencies = ["duckdb"]
 
 [project.optional-dependencies]
