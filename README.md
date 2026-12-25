@@ -108,11 +108,11 @@ Five design decisions are already written down as proposed ADRs:
 |---|---|
 | [Language and framework](docs/adr/0001-language-framework.md) | Python 3.12 command line for ingestion and calculation (amended to match the slice; FastAPI is a later option) |
 | [Persistence](docs/adr/0002-persistence.md) | Local DuckDB file or in memory for immutable source records (amended to match the slice; PostgreSQL is a later option, hosted DuckDB is refused) |
-| [Deployment](docs/adr/0003-deployment.md) | Docker Compose for local PostgreSQL/services |
+| [Deployment](docs/adr/0003-deployment.md) | Local command line with no services (amended to match the slice; Docker Compose for PostgreSQL is a later option) |
 | [Observability](docs/adr/0004-observability.md) | OpenTelemetry captures trace/request IDs, ingestion status, counts, latency and calculation version |
 | [Data contracts and financial semantics](docs/adr/0005-contracts.md) | JSON Schema for usage and cost records, OpenAPI 3.1 for API |
 
-The quality gates already in `.github/workflows/` are CI, CodeQL code scanning, container image scanning and a release workflow. Most jobs only do real work once code exists. A dev container, Docker Compose file and `.env.example` are ready for local development.
+The quality gates already in `.github/workflows/` are CI, CodeQL code scanning, container image scanning and a release workflow. Most jobs only do real work once code exists. A dev container is ready for local development. The Docker Compose file is for the later PostgreSQL option and is not used by the first slice. `.env.example` lists the local settings; the first slice needs none.
 
 ## Contributing
 
