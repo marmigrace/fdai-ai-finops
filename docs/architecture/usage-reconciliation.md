@@ -13,9 +13,9 @@ fixtures/billing_export.csv ─┘   (insert only)      └─ cost per successf
 
 Run it with the commands in the [README](../../README.md#getting-started). Output: `report.json` (machine) and `report.md` (human), committed as examples in [`examples/reports/`](../../examples/reports/).
 
-## Deviations from the proposed ADRs (owner decision, 25 Dec 2026)
+## Relation to the ADRs (owner decision, 25 Dec 2026; ADRs amended 26 Dec 2026)
 
-[ADR 0001](../adr/0001-language-framework.md) and [ADR 0002](../adr/0002-persistence.md) propose FastAPI, PostgreSQL and dbt. For this slice the owner approved Python 3.12, uv, mock export fixtures and DuckDB as the store. No API, no PostgreSQL, no dbt. The ADRs are unchanged and still "Proposed"; if the project keeps DuckDB, they need an owner-approved amendment.
+[ADR 0001](../adr/0001-language-framework.md) and [ADR 0002](../adr/0002-persistence.md) were amended to match this slice: Python 3.12, uv, a plain command line, mock export fixtures and DuckDB as the store. FastAPI, PostgreSQL and dbt are documented later options, not approved for build. No API, no PostgreSQL, no dbt in this slice. Hosted DuckDB or MotherDuck is refused by design and is not approved.
 
 ## Local stub contract (not the published contract)
 

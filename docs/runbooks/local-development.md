@@ -1,6 +1,6 @@
 # Local development runbook
 
-Proposal stage: use synthetic APIM usage and cost-export fixtures only. After implementation, start PostgreSQL with `make up`, run deterministic calculation/reconciliation tests, and stop with `make down`. Keep source, allocated, and assumed values separate; never use real tenant exports locally.
+Use synthetic APIM usage and cost-export fixtures only. The first slice needs no database server. `make up` and `make down` start and stop the later PostgreSQL option, which the slice does not use; run them only once that option is implemented. Keep source, allocated, and assumed values separate; never use real tenant exports locally.
 
 ## Run the first slice (FDAI-05, no PostgreSQL needed)
 

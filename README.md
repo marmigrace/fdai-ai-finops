@@ -16,7 +16,7 @@
 
 It's heading towards AI unit economics (cost per inference, cost per outcome and total cost of AI) tied to the value each AI product delivers. That way the next "why is the AI bill this big?" comes with an answer, not a shrug.
 
-**Status:** Active. A first slice runs locally on synthetic data: allocation, reconciliation against a mock billing export and cost per successful task. The API, PostgreSQL, dbt and dashboard are still a proposal. Nothing is measured against real bills.
+**Status:** Active. A first slice runs locally on synthetic data: allocation, reconciliation against a mock billing export and cost per successful task. The API, dbt and dashboard are still a proposal, and PostgreSQL is a later option. Nothing is measured against real bills.
 
 The target organisation is `forward-deployed-ai-lab` and the current owner is `marmigrace`. The slice described under [Getting started](#getting-started) is implemented and tested on synthetic data. Everything else below is a plan.
 
@@ -59,14 +59,14 @@ The first slice will ingest synthetic usage and cost rows, apply a dated price c
 
 ## Planned stack
 
-Python 3.12, FastAPI, PostgreSQL, dbt Core, Next.js/TypeScript and optional Power BI TMDL. The first slice uses Python 3.12, uv, DuckDB, pytest, Ruff and mypy; the rest is proposed.
+The first slice uses Python 3.12 with uv, a plain command line, DuckDB, pytest, Ruff and mypy. Proposed: Next.js/TypeScript dashboard and optional Power BI TMDL. Later options, not approved for build: FastAPI, PostgreSQL and dbt Core. Hosted DuckDB or MotherDuck is refused by design and is not approved.
 
 ## Roadmap
 
 | | Milestone |
 |---|---|
 | **M1** | Review schemas, currency/rounding, price provenance, reconciliation tolerance, privacy, and ADRs |
-| **M2** | Local foundation: PostgreSQL, synthetic usage/export fixtures, API, dbt, CI, and documented source lineage |
+| **M2** | Local foundation: synthetic usage/export fixtures, CI, and documented source lineage. PostgreSQL, API and dbt are later options (see the ADRs) |
 | **M3** | First slice: ingest synthetic usage and cost rows, apply dated price card, calculate Decimal cost/allocation, reconcile within explicit tolerance, and show measured vs assumed output |
 | **M4** | Add outcome metrics, dashboard, verified price import, forecast, security review, and Azure deployment. Never invent results or prices |
 
@@ -79,13 +79,13 @@ Needs [uv](https://docs.astral.sh/uv/) and Python 3.12. No cloud access, no acco
 ```bash
 uv sync --all-extras                          # pinned by uv.lock
 PYTHONPATH=src uv run python -m fdai_finops   # reads fixtures/, writes examples/reports/
-uv run pytest                                 # 162 tests
+uv run pytest                                 # 172 tests
 python3 scripts/check.py                      # the full local check
 ```
 
 The run reads the synthetic fixtures in [`fixtures/`](fixtures/), stores raw records in DuckDB, and writes `report.json` and `report.md`. It exits 0 on a passing reconciliation, 1 when the reconciliation fails (out of tolerance or unpriced usage) and 2 on bad input such as a currency mismatch or a conflicting record. Use `--fixtures DIR`, `--out DIR` and `--db FILE` to change the paths. A `--db` file is scratch space: it is pinned to one set of inputs and refused if they change. How the numbers are worked out, the stub contract, the rounding and tolerance rules and what is not proven: [usage reconciliation](docs/architecture/usage-reconciliation.md). A committed example is in [`examples/reports/report.md`](examples/reports/report.md).
 
-For the proposed PostgreSQL setup, see [local development](docs/runbooks/local-development.md).
+The first slice needs no database server. For the later PostgreSQL option, see [local development](docs/runbooks/local-development.md).
 
 ## Repository map
 
@@ -106,8 +106,8 @@ Five design decisions are already written down as proposed ADRs:
 
 | Decision | What was chosen |
 |---|---|
-| [Language and framework](docs/adr/0001-language-framework.md) | Python 3.12/FastAPI for ingestion and calculation |
-| [Persistence](docs/adr/0002-persistence.md) | PostgreSQL stores immutable source usage/cost records, effective-dated prices, allocations and reconciliation runs |
+| [Language and framework](docs/adr/0001-language-framework.md) | Python 3.12 command line for ingestion and calculation (amended to match the slice; FastAPI is a later option) |
+| [Persistence](docs/adr/0002-persistence.md) | Local DuckDB file or in memory for immutable source records (amended to match the slice; PostgreSQL is a later option, hosted DuckDB is refused) |
 | [Deployment](docs/adr/0003-deployment.md) | Docker Compose for local PostgreSQL/services |
 | [Observability](docs/adr/0004-observability.md) | OpenTelemetry captures trace/request IDs, ingestion status, counts, latency and calculation version |
 | [Data contracts and financial semantics](docs/adr/0005-contracts.md) | JSON Schema for usage and cost records, OpenAPI 3.1 for API |
