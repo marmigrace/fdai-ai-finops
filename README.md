@@ -14,23 +14,25 @@
 
 **AI FinOps the FinOps Foundation way: understand AI cost and usage, optimise it and quantify the business value it returns.**
 
-It's heading towards AI unit economics (cost per inference, cost per outcome and total cost of AI) tied to the value each AI product delivers. That way the next "why is the AI bill this big?" comes with an answer, not a shrug.
+**Status:** Active. The first slice works locally: it prices synthetic usage, allocates the cost to teams, reconciles it against a mock billing export and reports the cost per successful task. All prices and bills are invented, so no figure here describes a real AI cost.
 
-**Status:** Active. A first slice runs locally on synthetic data: allocation, reconciliation against a mock billing export and cost per successful task. The API, dbt and dashboard are still a proposal, and PostgreSQL is a later option. Nothing is measured against real bills.
+The target organisation is `forward-deployed-ai-lab` and the current owner is `marmigrace`.
 
-The target organisation is `forward-deployed-ai-lab` and the current owner is `marmigrace`. The slice described under [Getting started](#getting-started) is implemented and tested on synthetic data. Everything else below is a plan.
+*Where it's heading:* AI unit economics (cost per inference, cost per outcome and total cost of AI) tied to the value each AI product delivers. That way the next "why is the AI bill this big?" comes with an answer, not a shrug.
 
 ## Contents
 
 - [Why this exists](#why-this-exists)
-- [How it will work](#how-it-will-work)
+- [How it works](#how-it-works)
 - [Guardrails](#guardrails)
-- [Planned stack](#planned-stack)
+- [Stack](#stack)
 - [Roadmap](#roadmap)
 - [Getting started](#getting-started)
 - [Repository map](#repository-map)
 - [Under the hood](#under-the-hood)
+- [Checks](#checks)
 - [Contributing](#contributing)
+- [Security](#security)
 - [Licence](#licence)
 - [Part of the Forward-Deployed AI Lab](#part-of-the-forward-deployed-ai-lab)
 
@@ -38,71 +40,91 @@ The target organisation is `forward-deployed-ai-lab` and the current owner is `m
 
 AI spend is easy to see on an invoice and hard to explain anywhere else. Token counts don't match the bill and allocation rules live in someone's spreadsheet. The business case quietly mixes measured costs with hoped-for benefits.
 
-This project will keep every source record and price usage with effective-dated price cards. It will reconcile estimates against cost exports within an explicit tolerance and always report measured, allocated and assumed values separately.
+This project keeps every source record and prices usage with dated price cards. It reconciles the estimate against the export within a stated tolerance, and reports measured, allocated and assumed values separately.
 
-## How it will work
+## How it works
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/diagrams/readme-flow-dark.excalidraw.svg">
   <img alt="Flow from left to right: synthetic API Management usage and cost exports, then dated, verified price cards, then decimal cost and allocation, then reconciliation within a stated tolerance, ending in measured and assumed figures side by side." src="./docs/diagrams/readme-flow-light.excalidraw.svg">
 </picture>
 
-The first slice will ingest synthetic usage and cost rows, apply a dated price card and calculate Decimal cost and allocation. It will then reconcile within an explicit tolerance and show measured against assumed output.
+The diagram shows the full design. This is what exists today:
+
+| Step | Today | Planned |
+|---|---|---|
+| Usage | Synthetic usage records from a file | Telemetry from the AI gateway |
+| Prices | An invented price card with dates and a source for each price | Verified price import |
+| Storage | DuckDB, in memory or in a local file | PostgreSQL is a later option |
+| Allocation | By team, application and model. Usage with no team is shown as unallocated | |
+| Reconciliation | Against a mock export, within 0.05 USD a line. A mismatch fails the run | Real Azure cost exports |
+| Value | Cost per successful task, with assumed costs shown apart | More outcome metrics and a forecast |
+| Output | A JSON report and a Markdown report | A dashboard |
 
 ## Guardrails
 
 - Use `Decimal` for money. Currency and rounding are defined up front.
-- Never invent prices or force a reconciliation.
+- Never invent a price for a model or force a reconciliation. A model with no price fails the run. The sample prices are labelled synthetic.
 - Original sources are preserved and reruns are deterministic.
 - Benefit assumptions stay distinct from measured cost.
 - Synthetic data only.
 
-## Planned stack
+## Stack
 
-The first slice uses Python 3.12 with uv, a plain command line, DuckDB, pytest, Ruff and mypy. Proposed: Next.js/TypeScript dashboard and optional Power BI TMDL. Later options, not approved for build: FastAPI, PostgreSQL and dbt Core. Hosted DuckDB or MotherDuck is refused by design and is not approved.
+**In use:** Python 3.12, uv, DuckDB, pytest, Ruff and mypy.
+
+**Proposed:** a Next.js dashboard and an optional Power BI model.
+
+**Later options, not approved for build:** FastAPI, PostgreSQL and dbt Core. Hosted DuckDB and MotherDuck are refused by design.
 
 ## Roadmap
 
-| | Milestone |
-|---|---|
-| **M1** | Review schemas, currency/rounding, price provenance, reconciliation tolerance, privacy, and ADRs |
-| **M2** | Local foundation: synthetic usage/export fixtures, CI, and documented source lineage. PostgreSQL, API and dbt are later options (see the ADRs) |
-| **M3** | First slice: ingest synthetic usage and cost rows, apply dated price card, calculate Decimal cost/allocation, reconcile within explicit tolerance, and show measured vs assumed output |
-| **M4** | Add outcome metrics, dashboard, verified price import, forecast, security review, and Azure deployment. Never invent results or prices |
+| | Milestone | State |
+|---|---|---|
+| **M1** | Schemas, money rules, price provenance, tolerance, privacy and ADRs | Written. The ADRs are still marked Proposed |
+| **M2** | Local foundation: synthetic fixtures, CI and documented source lineage | Built |
+| **M3** | First slice: price, allocate and reconcile, with measured and assumed output | Built on synthetic data |
+| **M4** | Outcome metrics, dashboard, verified prices, forecast, security review and Azure deployment | Cost per successful task is built. The rest is planned |
 
 The full breakdown is in the [milestones](docs/roadmap/milestones.md).
 
 ## Getting started
 
-Needs [uv](https://docs.astral.sh/uv/) and Python 3.12. No cloud access, no accounts, no spend.
+You need [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and the pinned dependencies for you. After that, the slice runs offline: no cloud access, no accounts and no spend.
 
-```bash
-uv sync --all-extras                          # pinned by uv.lock
-PYTHONPATH=src uv run python -m fdai_finops   # reads fixtures/, writes examples/reports/
-uv run pytest                                 # 172 tests
-python3 scripts/check.py                      # the full local check
+```sh
+uv sync --all-extras
+PYTHONPATH=src uv run python -m fdai_finops
 ```
 
-The run reads the synthetic fixtures in [`fixtures/`](fixtures/), stores raw records in DuckDB, and writes `report.json` and `report.md`. It exits 0 on a passing reconciliation, 1 when the reconciliation fails (out of tolerance or unpriced usage) and 2 on bad input such as a currency mismatch or a conflicting record. Use `--fixtures DIR`, `--out DIR` and `--db FILE` to change the paths. A `--db` file is scratch space: it is pinned to one set of inputs and refused if they change. How the numbers are worked out, the stub contract, the rounding and tolerance rules and what is not proven: [usage reconciliation](docs/architecture/usage-reconciliation.md). A committed example is in [`examples/reports/report.md`](examples/reports/report.md).
+The run ends with `reconciliation: pass`. It reads [`fixtures/`](fixtures/) and writes `report.json` and `report.md` to `examples/reports/`. The [committed report](examples/reports/report.md) is the same output.
 
-The first slice needs no database server. For the later PostgreSQL option, see [local development](docs/runbooks/local-development.md).
+| Exit code | Meaning |
+|---|---|
+| 0 | The reconciliation passed |
+| 1 | The reconciliation failed: out of tolerance, or usage with no price |
+| 2 | The input is invalid, such as a currency mismatch or a conflicting record |
+
+Use `--fixtures DIR`, `--out DIR` and `--db FILE` to change the paths. The money rules, the tolerance and what is not proven are in [usage reconciliation](docs/architecture/usage-reconciliation.md).
 
 ## Repository map
 
 | Read | Why |
 |---|---|
+| [`src/fdai_finops/`](src/fdai_finops/) and [`tests/`](tests/) | The command line and its tests |
+| [`fixtures/`](fixtures/) | The synthetic usage, prices, outcomes and billing export |
+| [Usage reconciliation](docs/architecture/usage-reconciliation.md) | What the slice does, its rules and what it does not prove |
 | [Solution overview](docs/architecture/solution-overview.md) | Goal, components, data flow and boundaries |
-| [Usage reconciliation](docs/architecture/usage-reconciliation.md) | What the first slice does, its rules and what it does not prove |
 | [Architecture decisions](docs/adr/) | Language, persistence, deployment, observability, contracts |
-| Contracts | [`openapi.yaml`](contracts/openapi.yaml), [`usage-event.schema.json`](contracts/usage-event.schema.json) |
+| Contracts | [`usage-event.schema.json`](contracts/usage-event.schema.json) and [`openapi.yaml`](contracts/openapi.yaml), both proposals. The slice uses its own smaller record shapes |
 | [Threat model](docs/threat-model/README.md) | Trust boundaries and risks |
 | [Case study requirements](docs/case-study/README.md) | What a published case study must show |
-| Runbooks | [local development](docs/runbooks/local-development.md) |
+| [Local development](docs/runbooks/local-development.md) | How to run the slice, and its limits |
 | [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) | How to propose changes and report issues |
 
 ## Under the hood
 
-Five design decisions are already written down as proposed ADRs:
+Five design decisions are written down as proposed ADRs. Some describe parts that aren't built yet:
 
 | Decision | What was chosen |
 |---|---|
@@ -112,19 +134,29 @@ Five design decisions are already written down as proposed ADRs:
 | [Observability](docs/adr/0004-observability.md) | OpenTelemetry captures trace/request IDs, ingestion status, counts, latency and calculation version |
 | [Data contracts and financial semantics](docs/adr/0005-contracts.md) | JSON Schema for usage and cost records, OpenAPI 3.1 for API |
 
-The quality gates already in `.github/workflows/` are CI, CodeQL code scanning, container image scanning and a release workflow. Most jobs only do real work once code exists. A dev container is ready for local development. The Docker Compose file is for the later PostgreSQL option and is not used by the first slice. `.env.example` lists the local settings; the first slice needs none.
+## Checks
+
+```sh
+python3 scripts/check.py
+```
+
+This checks local Markdown links, lint, types and tests. CI repeats the lint, type and test steps on every pull request, and adds a dependency audit and a secret scan. CodeQL and container scanning are started by hand.
 
 ## Contributing
 
-Changes start with an issue. Open a pull request that closes it, and run `make lint typecheck test` before you push. Read [AGENTS.md](AGENTS.md) for the agent instructions and [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution rules. To report a suspected vulnerability, follow [SECURITY.md](SECURITY.md).
+This is a solo-maintained repository. Raise an issue first, then open a pull request that closes it. Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before you start.
+
+## Security
+
+Report a suspected vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Licence
 
-No licence is granted. All rights reserved.
+Released under the [MIT License](LICENSE).
 
 ## Part of the Forward-Deployed AI Lab
 
-Nine small, honest projects that show how AI gets deployed inside an enterprise.
+Nine small, honest projects that show how AI gets deployed inside an enterprise: governed, measured and safe to run.
 
 | | Project | What it shows |
 |---|---|---|
