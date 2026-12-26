@@ -43,7 +43,7 @@ Each price entry needs `source`, `source_date`, `effective_from`, optional `effe
 
 ## Reconciliation tolerance
 
-Rule: `abs(export - estimate) <= abs_tolerance`, on amounts rounded to 2 decimal places, checked for each model line and for the total. The value is `0.05` USD (synthetic) in `fixtures/config.json`. It is an absolute amount, chosen for the fixtures, and has no real-world basis yet. The status is `pass` only if every line is within tolerance and no usage is unpriced. Otherwise `fail`: the report lists the reasons, the CLI exits 1, and `raise_for_status` raises `ReconciliationFailedError`. Calculations are never adjusted to force a match.
+Rule: `abs(export - estimate) <= abs_tolerance`, on amounts rounded to 2 decimal places, checked for each model line and for the total. The value is `0.05` USD (synthetic) in `fixtures/config.json`. It is an absolute amount, chosen for the fixtures, and has no real-world basis yet. The status is `pass` only if there is usage in the period and at least one export line, every line is within tolerance and no usage is unpriced. Otherwise `fail`: the report lists the reasons, the CLI exits 1, and `raise_for_status` raises `ReconciliationFailedError`. Calculations are never adjusted to force a match.
 
 ## Input limits and storage
 

@@ -161,9 +161,13 @@ def test_export_for_other_period_raises(cfg: Config, card: PriceCard) -> None:
         analyse(store, cfg, card)
 
 
-def test_empty_inputs_are_a_valid_zero_report(cfg: Config, card: PriceCard) -> None:
+def test_nothing_to_reconcile_fails(cfg: Config, card: PriceCard) -> None:
     r = analyse(make_store(), cfg, card)
-    assert r["status"] == "pass"
+    assert r["status"] == "fail"
+    assert r["failure_reasons"] == [
+        "no usage in the period: nothing was reconciled",
+        "no export lines: nothing was reconciled",
+    ]
     assert r["totals"]["estimated_cost"] == "0.00"
     assert r["cost_per_outcome"]["cost_per_successful_task"] is None
 

@@ -237,6 +237,10 @@ def analyse(store: Store, cfg: Config, card: PriceCard) -> dict[str, Any]:
     lines = [parse_export_line(r.data) for r in store.records("export")]
     reconciliation = _reconcile(dict(by_model), lines, cfg)
     reasons: list[str] = []
+    if not by_model and not unpriced:
+        reasons.append("no usage in the period: nothing was reconciled")
+    if not lines:
+        reasons.append("no export lines: nothing was reconciled")
     for row in reconciliation["lines"]:
         if not row["within_tolerance"]:
             reasons.append(f"{row['name']}: difference {row['difference']} exceeds tolerance")
