@@ -34,9 +34,15 @@
 
 ## Why this exists
 
+One of my first jobs included looking after a payroll system. Nobody accepts "roughly right" on payday.
+
+AI bills deserve the same care. This project follows the cost from the usage record to the team that spent it, and says so when the numbers don't match.
+
 AI spend is easy to see on an invoice and hard to explain anywhere else. Token counts don't match the bill and allocation rules live in someone's spreadsheet. The business case quietly mixes measured costs with hoped-for benefits.
 
 This project keeps every source record and prices usage with dated price cards. It reconciles the estimate against the export within a stated tolerance, and reports measured, allocated and assumed values separately.
+
+**What it shows:** cost allocation, reconciliation and cost per result. I'm a FinOps Certified Practitioner and FOCUS Analyst.
 
 ## How it works
 
